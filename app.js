@@ -1,0 +1,32 @@
+import { sessionContext } from './logger.js';
+import session from 'express-session';
+
+import express from 'express';
+const app = express();
+import configRoutes from './routes/index.js';
+import exphbs from 'express-handlebars';
+
+// TODO: Validate PORT and SESSION_SECRET; connect MongoDB before listening.
+const port = process.env.PORT || 3000;
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/public', express.static('public'));
+app.use(
+  session({
+    name: 'EventAuthState',
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false
+  })
+);
+app.use(sessionContext);
+app.engine('handlebars', exphbs.engine({ defaultLayout: 'main' }));
+app.set('view engine', 'handlebars');
+
+configRoutes(app);
+
+app.listen(port, () => {
+   console.log(`We've now got a server!`);
+   console.log(`Your routes will be running on http://localhost:${port}`);
+});

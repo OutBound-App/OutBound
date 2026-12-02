@@ -1,0 +1,24 @@
+{{!--
+GET /profile
+Protected by requireAuthentication.
+Both attendees and organizers may access this page.
+
+All stored user information displayed here comes from req.session.user.
+The route also supplies currentTime and currentDate.
+
+Required ids/elements from the spec:
+
+<div id="profileView">
+<p id="welcome">...</p>
+<p id="registeredDate">You registered on: {{registeredDate}}</p>
+<p id="lastLogin">You signed in at: {{lastLogin}}</p>
+<p id="favoriteEventType">Favorite Event Type: {{favoriteEventType}}</p>
+
+<!-- Organizer-only link, ONLY when accountRole is organizer: -->
+<!-- <a id="organizerPageLink" href="/organizer">Organizer Page</a> -->
+
+<a id="signoutLink" href="/signout">Sign out</a>
+</div>
+
+The authenticated user's displayPreferences must be applied.
+--}}
