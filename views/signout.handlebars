@@ -1,0 +1,12 @@
+{{!--
+GET /signout
+
+The route is protected by requireAuthentication.
+The route must:
+1. destroy req.session
+2. clear the EventAuthState cookie after the session is successfully destroyed
+3. render this page informing the user that they have signed out
+
+Provide a link to /signin.
+The user's authenticated theme does not need to be applied after signout because the session has been destroyed.
+--}}

@@ -1,0 +1,18 @@
+{{!--
+GET /organizer
+Protected by requireAuthentication followed by requireOrganizer.
+Only users with accountRole === "organizer" may access this page.
+
+Required ids/elements from the spec:
+
+<div id="organizerView">
+<p id="welcome">...</p>
+<p id="registeredDate">You registered on: {{registeredDate}}</p>
+<p id="lastLogin">You signed in at: {{lastLogin}}</p>
+<p id="favoriteEventType">Favorite Event Type: {{favoriteEventType}}</p>
+<a id="profilePageLink" href="/profile">Profile Page</a>
+<a id="signoutLink" href="/signout">Sign out</a>
+</div>
+
+The authenticated user's displayPreferences must be applied.
+--}}
