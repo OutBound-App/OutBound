@@ -1,3 +1,5 @@
+.direnv/
+
 # Dependencies and npm cache
 node_modules/
 .npm/
