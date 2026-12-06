@@ -1,25 +1,27 @@
-import { Router } from 'express';
-import * as trips from '../data/trips.js';
+import { Router } from "express";
+import * as trips from "../data/trips.js";
+import { requireAuthentication } from "../middleware.js";
 const router = Router();
 
 // TODO: Require sign-in for these pages.
 // TODO: Check membership, stage, host access and trip status in data functions.
 // TODO: Reuse API data functions; pass safe data, CSRF and permissions.
 // Browser pages
-router.route('/trips').get(async (req, res, next) => {
-  // TODO: Require sign-in; use trips.listTrips and render trips with a create form.
+router.route("/trips").get(requireAuthentication, async (req, res, next) => {
+    // TODO: Require sign-in; use trips.listTrips and render trips with a create form.
+    return res.render("trips");
 });
 
-router.route('/invitations').get(async (req, res, next) => {
-  // TODO: Require sign-in; use trips.listInvitations for own active pending invites.
+router.route("/invitations").get(async (req, res, next) => {
+    // TODO: Require sign-in; use trips.listInvitations for own active pending invites.
 });
 
-router.route('/trips/:t').get(async (req, res, next) => {
-  // TODO: Require sign-in; use trips.getTrip and render trip details, members and status.
+router.route("/trips/:t").get(async (req, res, next) => {
+    // TODO: Require sign-in; use trips.getTrip and render trip details, members and status.
 });
 
-router.route('/trips/:t/members').get(async (req, res, next) => {
-  // TODO: Require sign-in; load trip/members and render allowed host controls.
+router.route("/trips/:t/members").get(async (req, res, next) => {
+    // TODO: Require sign-in; load trip/members and render allowed host controls.
 });
 
 export default router;

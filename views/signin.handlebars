@@ -1,5 +1,41 @@
-{{!--
+{{!
 TODO: Render at /login with labeled email/password fields and field errors.
 TODO: POST JSON to /api/auth/login with CSRF; then open /trips.
 TODO: Keep email on errors, leave passwords untrimmed and link to /register.
---}}
+}}
+
+<main class="container">
+    <h1 class="my-3">Log In</h1>
+    <div class="alert alert-danger" role="alert" id="error" hidden>
+        Error
+    </div>
+    <form id="loginForm" method="post" class="card mb-3">
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="form-control"
+                />
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-control"
+                />
+            </div>
+            <button id="submitBtn" type="submit" class="btn btn-primary">Log In</button>
+        </div>
+    </form>
+    <p>
+        Don't have an account?
+        <a href="/register">Register here.</a>
+    </p>
+    <script src="/public/js/validators.js"></script>
+    <script src="/public/js/signin.js"></script>
+</main>

@@ -1,32 +1,33 @@
-import { sessionContext } from './logger.js';
-import session from 'express-session';
+import { sessionContext } from "./middleware.js";
+import session from "express-session";
 
-import express from 'express';
+import express from "express";
 const app = express();
-import configRoutes from './routes/index.js';
-import exphbs from 'express-handlebars';
+import configRoutes from "./routes/index.js";
+import exphbs from "express-handlebars";
 
 // TODO: Validate PORT and SESSION_SECRET; connect MongoDB before listening.
 const port = process.env.PORT || 3000;
+const sessionSecret = process.env.SESSION_SECRET || "change_this";
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use('/public', express.static('public'));
+app.use("/public", express.static("public"));
 app.use(
-  session({
-    name: 'EventAuthState',
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false
-  })
+    session({
+        name: "EventAuthState",
+        secret: sessionSecret,
+        resave: false,
+        saveUninitialized: false,
+    }),
 );
-app.use(sessionContext);
-app.engine('handlebars', exphbs.engine({ defaultLayout: 'main' }));
-app.set('view engine', 'handlebars');
+// app.use(sessionContext);
+app.engine("handlebars", exphbs.engine({ defaultLayout: "main" }));
+app.set("view engine", "handlebars");
 
 configRoutes(app);
 
 app.listen(port, () => {
-   console.log(`We've now got a server!`);
-   console.log(`Your routes will be running on http://localhost:${port}`);
+    console.log(`We've now got a server!`);
+    console.log(`Your routes will be running on http://localhost:${port}`);
 });
