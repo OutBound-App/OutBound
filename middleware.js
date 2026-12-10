@@ -1,4 +1,7 @@
 // Shared session, authentication and error middleware.
+import { getUsersCollection } from './config/mongoCollections.js';
+import { ObjectId } from 'mongodb';
+import { fail, returnError } from './helpers.js';
 
 export const redirectIfAuthenticated = (req, res, next) => {
     // TODO: Redirect signed-in users to /trips; otherwise continue.
@@ -7,14 +10,36 @@ export const redirectIfAuthenticated = (req, res, next) => {
 };
 
 export const requireAuthentication = (req, res, next) => {
-    // TODO: Redirect guests to /login; otherwise continue.
+    // Redirect guests to /login; otherwise continue.
     if (!req.session.user) return res.redirect("/login");
+    if (!req.session.user._id || !getSessionUser(req.session.user._id)) {
+        delete req.session.user;
+        return res.redirect("/login");
+    }
     return next();
 };
 
-export const needUser = (req, res, next) => {
-    // TODO: Require a session user or return 401 UNAUTHENTICATED.
+export const needUser = async (req, res, next) => {
+    // Require a session user or return 401 UNAUTHENTICATED.
+    try {
+        const user = await getSessionUser(req.session?.user?._id);
+
+        if (!user) {
+            if (req.session?.user) delete req.session.user;
+            fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+        }
+    } catch (error) {
+        return returnError(error, res);
+    }
+
+    return next();
 };
+
+const getSessionUser = async (userId) => {
+    if (!ObjectId.isValid(userId)) return null;
+
+    return getUsersCollection.findOne({ _id: userId });
+}
 
 export const sessionContext = (req, res, next) => {
     // TODO: Create a random CSRF token and expose safe user/token values.

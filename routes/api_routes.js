@@ -5,8 +5,10 @@ import {
     checkPassword,
     checkEmail,
     validateNonEmptyString,
+    returnError
 } from "../helpers.js";
-import { redirectIfAuthenticated } from "../middleware.js";
+import * as trips from "../data/trips.js";
+import { redirectIfAuthenticated, needUser } from "../middleware.js";
 
 const router = Router();
 
@@ -87,48 +89,124 @@ router.route("/auth/logout").post(async (req, res, next) => {
 // Trips and members
 router
     .route("/trips")
-    .get(async (req, res, next) => {
-        // TODO: Call trips.listTrips; return 200 {data:{items}} for accepted trips.
+    .get(needUser, async (req, res, next) => {
+
+        //Call trips.listTrips; return 200 {data:{items}} for accepted trips.
+        try {
+            const tripsList = await trips.listTrips(req.session.user._id);
+            return res.status(200).json({ data: tripsList });
+        }
+        catch (error) {
+            return returnError(error, res);
+        }
+
     })
-    .post(async (req, res, next) => {
+    .post(needUser, async (req, res, next) => {
         // TODO: Validate and call trips.createTrip; return 201 {data:TripDetail}.
+        try {
+            const trip = await trips.createTrip(req.session.user._id, req.body);
+            return res.status(201).json({ data: trip });
+        }
+        catch (error) {
+            return returnError(error, res);
+        }
     });
 
 router
     .route("/trips/:t")
-    .get(async (req, res, next) => {
-        // TODO: Require accepted membership; call trips.getTrip; return 200 {data:TripDetail}.
+    .get(needUser, async (req, res, next) => {
+        // Require accepted membership; call trips.getTrip; return 200 {data:TripDetail}.
+        try {
+            const trip = await trips.getTrip(req.params.t, req.session.user._id);
+            return res.status(200).json({ data: trip });
+        }
+        catch (error) {
+            return returnError(error, res);
+        }
     })
-    .patch(async (req, res, next) => {
-        // TODO: Active host only: call trips.updateTrip; return 200 {data:TripDetail}.
+    .patch(needUser,async (req, res, next) => {
+        // Active host only: call trips.updateTrip; return 200 {data:TripDetail}.
+        try {
+            const trip = await trips.updateTrip(req.params.t, req.session.user._id, req.body);
+            return res.status(200).json({ data: trip });
+        }
+        catch (error) {
+            return returnError(error, res);
+        }
     });
 
-router.route("/trips/:t/cancel").post(async (req, res, next) => {
-    // TODO: Active host only, empty body: call trips.cancelTrip; return 200 {data:TripDetail}.
+router.route("/trips/:t/cancel").post(needUser, async (req, res, next) => {
+    // Active host only, empty body: call trips.cancelTrip; return 200 {data:TripDetail}.
+    try {
+        const trip = await trips.cancelTrip(req.params.t, req.session.user._id);
+        return res.status(200).json({ data: trip });
+    }
+    catch (error) {
+        return returnError(error, res);
+    }
 });
 
-router.route("/trips/:t/members").get(async (req, res, next) => {
-    // TODO: Require accepted membership; call trips.listMembers; return 200 {data:{items}} with allowed rows.
+router.route("/trips/:t/members").get(needUser, async (req, res, next) => {
+    // Require accepted membership; call trips.listMembers; return 200 {data:{items}} with allowed rows.
+    try {
+        const members = await trips.listMembers(req.params.t, req.session.user._id);
+        return res.status(200).json({ data: members });
+    }
+    catch (error) {
+        return returnError(error, res);
+    }
 });
 
-router.route("/trips/:t/invitees").get(async (req, res, next) => {
-    // TODO: Host only: call trips.searchInvitees with q; return 200 {data:{items}}.
+router.route("/trips/:t/invitees").get(needUser, async (req, res, next) => {
+    // Host only: call trips.searchInvitees with q; return 200 {data:{items}}.
+    try {
+        const invitees = await trips.searchInvitees(req.params.t, req.session.user._id, req.query);
+        return res.status(200).json({ data: invitees });
+    }
+    catch (error) {
+        return returnError(error, res);
+    }
 });
 
-router.route("/trips/:t/invitations").post(async (req, res, next) => {
-    // TODO: Active host only, {userId}: call trips.inviteMember; return 201 {data:{membership}}.
+router.route("/trips/:t/invitations").post(needUser, async (req, res, next) => {
+    // Active host only, {userId}: call trips.inviteMember; return 201 {data:{membership}}.
+    try {
+        const membership = await trips.inviteMember(req.params.t, req.session.user._id, req.body);
+        return res.status(201).json({ data: membership });
+    }
+    catch (error) {
+        return returnError(error, res);
+    }
 });
 
-router.route("/invitations").get(async (req, res, next) => {
-    // TODO: Call trips.listInvitations; return 200 {data:{items}} for own active pending invites. No accepted-member guard.
+router.route("/invitations").get(needUser, async (req, res, next) => {
+    // Call trips.listInvitations; return 200 {data:{items}} for own active pending invites. No accepted-member guard.
+    try {
+        const invitations = await trips.listInvitations(req.session.user._id);
+        return res.status(200).json({ data: invitations });
+    }  catch (error) {
+        return returnError(error, res);
+    }
 });
 
-router.route("/trips/:t/invitation").patch(async (req, res, next) => {
-    // TODO: Own pending invite, {decision}: call trips.respondToInvitation; return 200 {data:{membership,tripRevision}}.
+router.route("/trips/:t/invitation").patch(needUser, async (req, res, next) => {
+    // Own pending invite, {decision}: call trips.respondToInvitation; return 200 {data:{membership,tripRevision}}.
+    try {
+        const response = await trips.respondToInvitation(req.params.t, req.session.user._id, req.body);
+        return res.status(200).json({ data: response });
+    } catch (error) {
+        return returnError(error, res);
+    }
 });
 
-router.route("/trips/:t/members/:u").delete(async (req, res, next) => {
-    // TODO: Active host or self-leave: call trips.removeMember; never remove host. Return empty 204.
+router.route("/trips/:t/members/:u").delete(needUser, async (req, res, next) => {
+    // Active host or self-leave: call trips.removeMember; never remove host. Return empty 204.
+    try {
+        await trips.removeMember(req.params.t, req.session.user._id, req.params.u);
+        return res.status(204).end();
+    } catch (error) {
+        return returnError(error, res);
+    }
 });
 
 // Events, voting, comments and maps

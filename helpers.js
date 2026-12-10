@@ -89,3 +89,28 @@ export function validateTextField(body, name, max, required = true) {
 
     return trimmed;
 }
+
+export function returnError(error, res) {
+    if (
+        Number.isInteger(error?.status) &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        typeof error.code === 'string'
+    ) {
+        return res.status(error.status).json({
+            error: {
+                code: error.code,
+                message: error.message,
+                fields: error.fields ?? {}
+            }
+        });
+    }
+
+    return res.status(500).json({
+        error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Something went wrong.',
+            fields: {}
+        }
+    });
+}
