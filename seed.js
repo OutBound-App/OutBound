@@ -89,6 +89,71 @@ export async function createSeedData() {
     }
   ];
 
+  const aliceTrips = [
+    {
+      _id: seedId(2, 4),
+      title: 'Seed: Philadelphia day trip',
+      destination: 'Philadelphia, Pennsylvania',
+      details: 'Visit Reading Terminal Market and Old City.',
+      startDate: new Date('2027-07-10T00:00:00-04:00'),
+      endDate: new Date('2027-07-11T00:00:00-04:00'),
+      hostId: ben,
+      aliceStatus: 'accepted'
+    },
+    {
+      _id: seedId(2, 5),
+      title: 'Seed: New York museum weekend',
+      destination: 'New York, New York',
+      details: 'A weekend of museums and galleries.',
+      startDate: new Date('2027-07-17T00:00:00-04:00'),
+      endDate: new Date('2027-07-19T00:00:00-04:00'),
+      hostId: cara,
+      aliceStatus: 'pending'
+    },
+    {
+      _id: seedId(2, 6),
+      title: 'Seed: Washington DC weekend',
+      destination: 'Washington, DC',
+      details: 'Explore the National Mall and Smithsonian museums.',
+      startDate: new Date('2027-07-24T00:00:00-04:00'),
+      endDate: new Date('2027-07-26T00:00:00-04:00'),
+      hostId: ben,
+      aliceStatus: 'pending'
+    },
+    {
+      _id: seedId(2, 7),
+      title: 'Seed: Baltimore harbor day trip',
+      destination: 'Baltimore, Maryland',
+      details: 'Spend the day around the Inner Harbor.',
+      startDate: new Date('2027-07-31T00:00:00-04:00'),
+      endDate: new Date('2027-08-01T00:00:00-04:00'),
+      hostId: cara,
+      aliceStatus: 'rejected'
+    },
+    {
+      _id: seedId(2, 8),
+      title: 'Seed: Cancelled Newport weekend',
+      destination: 'Newport, Rhode Island',
+      details: 'The host cancelled the weekend after Alice accepted.',
+      startDate: new Date('2027-08-07T00:00:00-04:00'),
+      endDate: new Date('2027-08-09T00:00:00-04:00'),
+      status: 'cancelled',
+      hostId: ben,
+      aliceStatus: 'accepted'
+    }
+  ].map(({aliceStatus, ...trip}) => ({
+    timeZone: 'America/New_York',
+    status: 'active',
+    revision: 0,
+    createdAt,
+    updatedAt,
+    ...trip,
+    members: [
+      {userId: trip.hostId, status: 'accepted'},
+      {userId: alice, status: aliceStatus}
+    ]
+  }));
+
   // No invented Google place IDs: coordinate links work until a real placeId is imported.
   const location = (number, name, address, coordinates) => ({
     _id: seedId(4, number),
@@ -217,10 +282,11 @@ export async function createSeedData() {
   }));
 
   // Representative history, rather than a replay of every past ballot.
-  const logs = trips.map(trip => ({
+  const tripCreatedLog = trip => ({
     tripId: trip._id, actorId: trip.hostId, action: 'trip.created',
     targetType: 'trip', targetId: trip._id, message: 'Trip created.', createdAt
-  }));
+  });
+  const logs = trips.map(tripCreatedLog);
   for (const event of events) {
     logs.push({
       tripId: event.tripId, actorId: event.creatorId, action: 'event.proposed',
@@ -244,8 +310,11 @@ export async function createSeedData() {
     {tripId: cancelledId, actorId: alice, action: 'trip.cancelled', targetType: 'trip', targetId: cancelledId, message: 'Trip cancelled.'}
   );
 
+  // Append new history so previously seeded log IDs keep their meaning.
+  logs.push(...aliceTrips.map(tripCreatedLog));
+
   return {
-    users, trips, events,
+    users, trips: [...trips, ...aliceTrips], events,
     logs: logs.map((log, index) => ({_id: seedId(6, index + 1), createdAt: updatedAt, ...log}))
   };
 }

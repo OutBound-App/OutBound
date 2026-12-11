@@ -1,0 +1,46 @@
+<div class="form-group">
+    <form id="tripForm" method="post" data-trip-id="{{trip.id}}" novalidate>
+        <div class="trip-form-row mb-3">
+            <label for="title" class="col-form-label">Title</label>
+            <div>
+                <input type="text" class="form-control" id="title" name="title" value="{{trip.title}}" required>
+                <div class="invalid-feedback">Please provide a title.</div>
+            </div>
+        </div>
+        {{!-- TODO: Add search and selection for destinations --}}
+        <div class="trip-form-row mb-3">
+            <label for="destination" class="col-form-label">Destination</label>
+            <div>
+                <input type="text" class="form-control" id="destination" name="destination"
+                    value="{{trip.destination}}" required>
+                <div class="invalid-feedback">Please provide a destination.</div>
+            </div>
+        </div>
+        <div class="trip-form-row mb-3">
+            <label for="details" class="col-form-label">Details</label>
+            <textarea class="form-control" id="details" name="details" rows="5">{{trip.details}}</textarea>
+        </div>
+        <div class="trip-form-row mb-3">
+            <label for="startDate" class="col-form-label">Start Date</label>
+            <div>
+                <input type="date" class="form-control" id="startDate" name="startDate"
+                    value="{{trip.displayStartDate}}" required>
+                <div class="invalid-feedback">Please provide a start date.</div>
+            </div>
+        </div>
+        <div class="trip-form-row mb-3">
+            <label for="endDate" class="col-form-label">End Date</label>
+            <div>
+                <input type="date" class="form-control" id="endDate" name="endDate"
+                    value="{{trip.displayEndDate}}" required>
+                <div class="invalid-feedback">Please provide an end date.</div>
+            </div>
+        </div>
+        {{!-- TODO: Remove the following line once the time zone is properly implemented --}}
+        <div class="trip-form-row">
+            <label for="timeZone" class="col-form-label">Time Zone</label>
+            <input type="text" class="form-control" id="timeZone" name="timeZone"
+                value="{{trip.timeZone}}" placeholder="America/Chicago" required>
+        </div>
+    </form>
+</div>

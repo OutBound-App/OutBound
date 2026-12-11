@@ -1,5 +1,109 @@
 {{!--
 TODO: Show accepted travelers and roles; show invitation states to hosts only.
-TODO: Host search: username prefix or exact email, up to ten results with Invite.
 TODO: Add host Remove, member Leave and invite withdrawal; host cannot leave. Refresh on success.
 --}}
+
+
+<main class="container">
+
+    {{> trip_header trip=trip capabilities=capabilities error=error activeTab="members"}}
+
+    <div>
+        <ul class="list-group">
+            {{#each trip.members}}
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-3 p-3">
+                <div>
+                    <h2 class="h5 mb-1">{{username}}</h2>
+                    <p class="mb-0">{{role}}{{#if (eq @root.role "host")}} - {{status}}{{/if}}</p>
+                </div>
+
+                {{#if @root.capabilities.canRemoveMembers}}
+                {{#unless (eq role "host")}}
+                <button type="button" class="btn btn-outline-primary btn-sm flex-shrink-0" data-bs-toggle="modal"
+                    data-bs-target="#removeMemberModal" data-member-id="{{userId}}" data-member-username="{{username}}"
+                    data-member-status="{{status}}">
+                    Remove
+                </button>
+                {{/unless}}
+                {{/if}}
+
+            </li>
+            {{/each}}
+        </ul>
+    </div>
+
+    {{#if capabilities.canRemoveMembers}}
+        <div class="modal fade" id="removeMemberModal" tabindex="-1" aria-labelledby="removeMemberTitle" data-trip-id="{{trip.id}}" aria-hidden="true">
+            <div class="modal-dialog">  
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="removeMemberTitle">Remove member</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Confirm to remove <strong id="removeMemberName"></strong > from this trip</p>
+                        <p id="removeMemberError" class="text-danger" role="alert" hidden></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-danger" id="confirmRemoveMember">Remove</button>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    {{/if}}
+
+    {{#if capabilities.canInvite}}
+        <div class="modal fade" id="inviteMemberModal" tabindex="-1" aria-labelledby="inviteMemberTitle"
+            aria-hidden="true" data-trip-id="{{trip.id}}">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="inviteMemberTitle">Invite a member</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="inviteMemberForm">
+                            <fieldset>
+                                <label for="inviteMemberQuery" class="form-label">Username or exact email</label>
+                                <div class="d-flex gap-2 mb-2">
+                                    <input type="search" class="form-control" id="inviteMemberQuery" name="q"
+                                        maxlength="254" required>
+                                    <button type="submit" class="btn btn-primary">Search</button>
+                                </div>
+                                <p class="small mb-0" role="status"></p>
+                                <ul class="list-group list-group-flush"></ul>
+                            </fieldset>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {{/if}}
+
+    {{#if capabilities.canLeave}}
+        <div class="modal fade" id="leaveTripModal" tabindex="-1" aria-labelledby="leaveTripTitle"
+            aria-describedby="leaveTripDescription" aria-hidden="true"
+            data-trip-id="{{trip.id}}" data-user-id="{{viewerId}}">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="leaveTripTitle">Leave trip</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-0" id="leaveTripDescription">
+                            Leave <strong>{{trip.title}}</strong>? You will no longer have access to this trip.
+                        </p>
+                        <p id="leaveTripError" class="text-danger mt-3 mb-0" role="alert" hidden></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Stay on trip</button>
+                        <button type="button" class="btn btn-danger" id="confirmLeaveTrip">Leave trip</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {{/if}}
+</main>

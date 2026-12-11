@@ -1,5 +1,6 @@
 // Shared validation and error helpers.
 import validator from "validator";
+import { ObjectId } from "mongodb";
 
 export function validateString(str, paramName = "str") {
     if (typeof str !== "string") throw `${paramName} must be a string`;
@@ -44,14 +45,72 @@ export function checkEmail(email) {
 }
 
 export function fail(status, code, message, fields = {}) {
-    // TODO: Throw an error with status, code, message and fields.
+    throw Object.assign(new Error(message), { status, code, fields });
 }
-export function oid(value) {
-    // TODO: Validate a 24-character hex ID and return an ObjectId.
+
+export function invalidField(field, message) {
+    fail(400, 'VALIDATION_ERROR', `Invalid ${field}: ${message}`, { [field]: message });
 }
-export function fieldsOnly(body, allowed) {
-    // TODO: Reject unknown fields.
+
+export function parseObjectId(value, field = 'id') {
+    const id = validateTextField({ [field]: value }, field, Infinity);
+    if (!ObjectId.isValid(id)) {
+        invalidField(field, 'Expected a 24-character hexadecimal ID');
+    }
+    return ObjectId.createFromHexString(id);
 }
-export function text(body, name, max, required = true) {
-    // TODO: Check text length and trim spaces. Do not trim passwords.
+
+export function validateAllowedFields(body, allowed) {
+    if (!isPlainObject(body)) invalidField('body', 'Expected an object');
+
+    const unknown = Object.keys(body).filter(field => !allowed.includes(field));
+    if (unknown.length > 0) {
+        const fields = Object.fromEntries(unknown.map(field => [field, 'Unknown field']));
+        fail(400, 'VALIDATION_ERROR', 'Request body contains unknown fields.', fields);
+    }
+}
+
+export function isPlainObject(value) {
+    if (value === null || typeof value !== 'object') return false;
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+}
+
+export function validateTextField(body, name, max, required = true) {
+    const hasField = Object.hasOwn(body, name);
+    if (!hasField && !required) return '';
+
+    const value = hasField ? body[name] : undefined;
+    if (typeof value !== 'string') invalidField(name, 'Expected a string');
+
+    const trimmed = value.trim();
+    if (required && trimmed.length === 0) invalidField(name, 'String cannot be empty');
+    if (trimmed.length > max) invalidField(name, `Must be at most ${max} characters`);
+
+    return trimmed;
+}
+
+export function returnError(error, res) {
+    if (
+        Number.isInteger(error?.status) &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        typeof error.code === 'string'
+    ) {
+        return res.status(error.status).json({
+            error: {
+                code: error.code,
+                message: error.message,
+                fields: error.fields ?? {}
+            }
+        });
+    }
+
+    return res.status(500).json({
+        error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Something went wrong.',
+            fields: {}
+        }
+    });
 }

@@ -18,4 +18,16 @@ router.route("/login").get(async (req, res, next) => {
     return res.render("signin");
 });
 
+router.route("/logout").post(async (req, res, next) => {
+    const { path, domain, httpOnly, sameSite, secure } = req.session.cookie;
+    req.session.destroy((err) => {
+        if (err) {
+            return next(err);
+        }
+        res.clearCookie("EventAuthState", { path, domain, httpOnly, sameSite, secure });
+        return res.redirect(303, "/login");
+    });
+});
+
+
 export default router;
