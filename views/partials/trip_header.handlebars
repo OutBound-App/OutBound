@@ -1,0 +1,77 @@
+<main class="container">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="mb-0">{{trip.title}}</h1>
+        {{#if capabilities.canEditTrip}}
+        <button type="button" class="btn btn-primary flex-shrink-0" data-bs-toggle="modal"
+            data-bs-target="#editTripModal" data-trip="{{trip}}">Edit</button>
+        {{/if}}
+    </div>
+
+    <div class="d-flex align-items-baseline gap-3 mb-3">
+        <span class="fw-semibold">{{trip.destination}}</span>
+        <span>{{trip.displayStartDate}} to {{trip.displayEndDate}}</span>
+        <span class="text-muted">{{trip.timeZone}}</span>
+    </div>
+
+    <div class="alert alert-warning" role="alert" id="cancelled" {{#unless (eq trip.status "cancelled")}}hidden{{/unless}}>
+        This trip has been cancelled and is now read-only.
+    </div>
+
+    <div class="alert alert-danger" role="alert" id="error" {{#unless error}}hidden{{/unless}}>
+        Error
+    </div>
+
+    {{> trip_nav tripId=trip.id activeTab=activeTab}}
+
+    {{#if capabilities.canEditTrip}}
+    <div class="modal fade" id="editTripModal" tabindex="-1" aria-labelledby="editTripTitle" aria-hidden="true"
+        data-trip-id="{{trip.id}}">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="editTripTitle">Edit trip</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="editTripError" class="text-danger" role="alert" hidden></p>
+                    {{> trip_form trip=trip }}
+                </div>
+                <div class="modal-footer justify-content-between" >
+                    {{#if capabilities.canCancelTrip}}
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal"
+                        data-bs-target="#cancelTripModal">Cancel trip</button>
+                    {{/if}}
+                    <button type="submit" form="tripForm" class="btn btn-primary" id="confirmEditTrip">Save</button>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+    {{/if}}
+
+    {{#if capabilities.canCancelTrip}}
+    <div class="modal fade" id="cancelTripModal" tabindex="-1" aria-labelledby="cancelTripTitle"
+        aria-describedby="cancelTripDescription" aria-hidden="true" data-trip-id="{{trip.id}}">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="cancelTripTitle">Cancel trip</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="cancelTripDescription">
+                        Cancel <strong>{{trip.title}}</strong>? Members can still view the trip, but it will be read-only.
+                    </p>
+                    <p id="cancelTripError" class="text-danger mt-3 mb-0" role="alert" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep trip</button>
+                    <button type="button" class="btn btn-danger" id="confirmCancelTrip">Cancel trip</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{/if}}
+
+</main>

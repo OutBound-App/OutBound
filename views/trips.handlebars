@@ -5,6 +5,49 @@ TODO: Show an empty state, field errors and trip links.
 }}
 
 <main class="container">
-    <h1>My Trips</h1>
-    <p>No trips yet.</p>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="mb-0">My Trips</h1>
+        <button type="button" class="btn btn-primary flex-shrink-0" data-bs-toggle="modal"
+            data-bs-target="#newTripModal"> new Trip</button>
+    </div>
+
+    <div class="alert alert-danger" role="alert" id="error" hidden>
+        {{error.message}}
+    </div>
+    <div>
+        {{#if trips}}
+        <ul class="list-group">
+            {{#each trips}}
+            <li class="list-group-item p-0">
+                <a href="/trips/{{id}}" class="list-group-item-action d-block p-3 text-reset text-decoration-none">
+                    <h2 class="h5 mb-1">{{title}}</h2>
+                    <p class="mb-1">{{destination}}</p>
+                    <p class="mb-0">{{displayStartDate}} to {{displayEndDate}}</p>
+                </a>
+            </li>
+            {{/each}}
+        </ul>
+        {{else}}
+        <p>No trips yet.</p>
+        {{/if}}
+    </div>
+
+    <div class="modal fade" id="newTripModal" tabindex="-1" aria-labelledby="newTripTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="newTripTitle">New trip</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="newTripError" class="text-danger" role="alert" hidden></p>
+                    {{> trip_form }}
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" form="tripForm" class="btn btn-primary" id="confirmNewTrip">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </main>
