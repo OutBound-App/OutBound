@@ -2,6 +2,10 @@ import { sessionContext } from "./middleware.js";
 import session from "express-session";
 import MongoStore from 'connect-mongo';
 import { dbConnection, client } from './config/mongoConnection.js';
+import dotenv from 'dotenv';
+
+const envPath = './.env' ; 
+dotenv.config({ path: envPath });
 
 import express from "express";
 const app = express();
@@ -9,7 +13,7 @@ import configRoutes from "./routes/index.js";
 import exphbs from "express-handlebars";
 
 // TODO: Validate PORT and SESSION_SECRET; connect MongoDB before listening.
-const port = 3000;
+const port = process.env.PORT || 3000;
 const sessionSecret = process.env.SESSION_SECRET || "change_this";
 
 const db = await dbConnection();
