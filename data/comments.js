@@ -32,7 +32,7 @@ export async function addComment(tripId, actorId, eventId, body) {
   const text = validateTextField(body, 'comment', 1000);
 
   return withTripMutation(tripId, actorId, async context => {
-    const { db, session, trip } = context;
+    const { db, trip } = context;
     const event = await findEvent(context, eventId);
     if (event.status !== 'proposed' && event.status !== 'confirmed') {
       fail(409, 'EVENT_STAGE_CHANGED', 'This activity is closed, so it takes no new comments.');
@@ -45,8 +45,7 @@ export async function addComment(tripId, actorId, eventId, body) {
     };
     await db.collection('events').updateOne(
       { _id: event._id },
-      { $push: { comments: comment }, $set: { updatedAt: comment.createdAt } },
-      { session }
+      { $push: { comments: comment }, $set: { updatedAt: comment.createdAt } }
     );
     await writeLog(context, 'comment.added', 'comment', comment._id, 'Comment added.');
 
@@ -64,7 +63,7 @@ export async function deleteComment(tripId, actorId, eventId, commentId) {
   const id = parseObjectId(commentId, 'commentId');
 
   await withTripMutation(tripId, actorId, async context => {
-    const { db, session } = context;
+    const { db } = context;
     const event = await findEvent(context, eventId);
     const comment = (event.comments ?? []).find(item => item._id.equals(id));
     if (!comment) fail(404, 'NOT_FOUND', 'Comment not found.');
@@ -73,8 +72,7 @@ export async function deleteComment(tripId, actorId, eventId, commentId) {
     }
     await db.collection('events').updateOne(
       { _id: event._id },
-      { $pull: { comments: { _id: id } }, $set: { updatedAt: new Date() } },
-      { session }
+      { $pull: { comments: { _id: id } }, $set: { updatedAt: new Date() } }
     );
     await writeLog(context, 'comment.deleted', 'comment', id, 'Comment deleted.');
   });

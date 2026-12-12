@@ -78,19 +78,27 @@ function validateCommentForm(form) {
 
 // Shared browser handlers follow the form validators.
 
-async function apiRequest(url, options) {
+/**
+ * @author tianyi
+ * @date 2026-12-12 11:00
+ * @description Send one AJAX request with jQuery. Gives back the data part of the
+ *   answer, or throws the server's error message.
+ */
+async function apiRequest(url, options = {}) {
   const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-  const response = await fetch(url, {
-    ...options,
-    headers: { Accept: 'application/json', 'X-CSRF-Token': token, ...options?.headers }
-  });
-  if (response.status === 204) return;
-
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload) {
-    throw new Error(payload?.error?.message ?? 'The request could not be completed.');
+  try {
+    const payload = await $.ajax({
+      url,
+      method: options.method ?? 'GET',
+      data: options.body,
+      contentType: options.body ? 'application/json' : undefined,
+      dataType: 'json',
+      headers: { 'X-CSRF-Token': token, ...options.headers }
+    });
+    return payload?.data;
+  } catch (xhr) {
+    throw new Error(xhr.responseJSON?.error?.message ?? 'The request could not be completed.');
   }
-  return payload.data;
 }
 async function loadSession() {
   // TODO: GET /api/auth/session before submitting forms.
