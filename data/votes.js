@@ -11,7 +11,7 @@ const noVotes = () => ({ forVotes: [], againstVotes: [], removeVotes: [] });
 /**
  * @author tianyi
  * @date 2026-12-12 09:35
- * @description Shared steps for the four vote actions: open the transaction, load the
+ * @description Shared steps for the four vote actions: check the trip, load the
  *   activity, make sure it is still in the stage the page showed, then answer with
  *   the fresh activity.
  */
@@ -29,14 +29,31 @@ async function withBallot(tripId, actorId, eventId, expectedStatus, stage, chang
 /**
  * @author tianyi
  * @date 2026-12-12 09:35
- * @description Write new vote lists back to one activity.
+ * @description Apply one $addToSet / $pull change to an activity's vote lists.
  */
-async function saveVotes({ db, session }, event, fields) {
+async function saveVotes({ db }, event, update) {
   await db.collection('events').updateOne(
     { _id: event._id },
-    { $set: { ...fields, updatedAt: new Date() } },
-    { session }
+    { ...update, $set: { updatedAt: new Date() } }
   );
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:35
+ * @description The actor's user ID as it is stored on the trip.
+ */
+function voterId({ trip, actorId }) {
+  return trip.members.find(member => String(member.userId) === actorId).userId;
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:35
+ * @description True if this person is in the vote list.
+ */
+function votedIn(votes, actorId) {
+  return (votes ?? []).some(id => String(id) === actorId);
 }
 
 /**
@@ -51,13 +68,10 @@ export async function castAddVote(tripId, actorId, eventId, choice, expectedStat
     if (event.needsReschedule) {
       fail(409, 'TIME_CONFLICT', 'This time clashes with a confirmed activity. It needs a new time first.');
     }
-    const others = votes => (votes ?? []).filter(id => String(id) !== context.actorId);
-    const forVotes = others(event.forVotes);
-    const againstVotes = others(event.againstVotes);
-    const me = context.trip.members.find(member => String(member.userId) === context.actorId).userId;
-    (choice === 'yes' ? forVotes : againstVotes).push(me);
+    const me = voterId(context);
+    const [mine, other] = choice === 'yes' ? ['forVotes', 'againstVotes'] : ['againstVotes', 'forVotes'];
 
-    await saveVotes(context, event, { forVotes, againstVotes });
+    await saveVotes(context, event, { $addToSet: { [mine]: me }, $pull: { [other]: me } });
     await writeLog(context, 'vote.cast', 'event', event._id, 'Add vote cast.');
     await reconcileRounds(context);
   });
@@ -70,13 +84,10 @@ export async function castAddVote(tripId, actorId, eventId, choice, expectedStat
  */
 export async function withdrawAddVote(tripId, actorId, eventId, expectedStatus) {
   return withBallot(tripId, actorId, eventId, expectedStatus, 'proposed', async (context, event) => {
-    const others = votes => (votes ?? []).filter(id => String(id) !== context.actorId);
-    const forVotes = others(event.forVotes);
-    const againstVotes = others(event.againstVotes);
-    if (forVotes.length + againstVotes.length ===
-      (event.forVotes?.length ?? 0) + (event.againstVotes?.length ?? 0)) return;
+    if (!votedIn(event.forVotes, context.actorId) && !votedIn(event.againstVotes, context.actorId)) return;
 
-    await saveVotes(context, event, { forVotes, againstVotes });
+    const me = voterId(context);
+    await saveVotes(context, event, { $pull: { forVotes: me, againstVotes: me } });
     await writeLog(context, 'vote.withdrawn', 'event', event._id, 'Add vote withdrawn.');
   });
 }
@@ -89,10 +100,7 @@ export async function withdrawAddVote(tripId, actorId, eventId, expectedStatus) 
  */
 export async function castRemoveVote(tripId, actorId, eventId, expectedStatus) {
   return withBallot(tripId, actorId, eventId, expectedStatus, 'confirmed', async (context, event) => {
-    const removeVotes = (event.removeVotes ?? []).filter(id => String(id) !== context.actorId);
-    removeVotes.push(context.trip.members.find(member => String(member.userId) === context.actorId).userId);
-
-    await saveVotes(context, event, { removeVotes });
+    await saveVotes(context, event, { $addToSet: { removeVotes: voterId(context) } });
     await writeLog(context, 'vote.cast', 'event', event._id, 'Removal vote cast.');
     await reconcileRounds(context, String(event._id));
   });
@@ -105,10 +113,9 @@ export async function castRemoveVote(tripId, actorId, eventId, expectedStatus) {
  */
 export async function withdrawRemoveVote(tripId, actorId, eventId, expectedStatus) {
   return withBallot(tripId, actorId, eventId, expectedStatus, 'confirmed', async (context, event) => {
-    const removeVotes = (event.removeVotes ?? []).filter(id => String(id) !== context.actorId);
-    if (removeVotes.length === (event.removeVotes?.length ?? 0)) return;
+    if (!votedIn(event.removeVotes, context.actorId)) return;
 
-    await saveVotes(context, event, { removeVotes });
+    await saveVotes(context, event, { $pull: { removeVotes: voterId(context) } });
     await writeLog(context, 'vote.withdrawn', 'event', event._id, 'Removal vote withdrawn.');
   });
 }
@@ -119,7 +126,7 @@ export async function withdrawRemoveVote(tripId, actorId, eventId, expectedStatu
  * @description Recount the trip's activities after a vote or a change of members.
  *   Proposals are handled oldest first, so the first one to pass takes the time slot.
  *   A confirmed activity only comes off when its ID is passed in by a removal vote.
- *   Runs inside the caller's transaction.
+ *   trips.js still calls this from its own transaction, so pass its session through.
  */
 export async function reconcileRounds(context, removalBallotEventId = null) {
   const { session, trip } = context;
@@ -176,7 +183,6 @@ export async function reconcileRounds(context, removalBallotEventId = null) {
     }
   }
 
-  // A session can only run one operation at a time, so these go one by one.
   const updatedAt = new Date();
   for (const [event, fields] of changes) {
     await events.updateOne({ _id: event._id }, { $set: { ...fields, updatedAt } }, { session });
