@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as trips from '../data/trips.js';
 import * as events from '../data/events.js';
+import { googleMapsKey } from '../config/settings.js';
 const router = Router();
 
 // TODO: Require sign-in for these pages.
@@ -21,6 +22,15 @@ router.route('/trips/:t/itinerary').get(async (req, res, next) => {
 
 router.route('/trips/:t/map').get(async (req, res, next) => {
   // TODO: Require sign-in; load filtered map stops. Default to the first trip day.
+});
+
+/**
+ * @author tianyi
+ * @date 2026-12-11 11:57
+ * @description Temporary page to preview Google Maps.
+ */
+router.route('/map-demo').get((req, res) => {
+  return res.render('map_demo', { title: 'Map demo', mapsKey: googleMapsKey });
 });
 
 export default router;
