@@ -1,6 +1,38 @@
-{{!--
-TODO: Proposal: Yes/No/Withdraw. Confirmed: Vote to remove/Withdraw.
-TODO: Show counts, requiredYes, activeMemberCount, myChoice and blocked/stale messages.
-TODO: Use server permissions and expectedStatus. Add=yes/no; remove=yes; unconfirmed=read-only.
-TODO: Block new add votes when rescheduling is required; allow own withdrawal on active trips.
---}}
+{{!-- Vote buttons for one activity. The server decides which ones show. --}}
+<div class="border-top pt-3 mt-3" data-event-id="{{event.id}}" data-trip-id="{{event.tripId}}">
+    {{#if (eq event.voting.phase "closed")}}
+        <p class="text-muted mb-0">Voting is closed for this activity.</p>
+    {{else}}
+        <p class="mb-2">
+            {{#if (eq event.voting.phase "add")}}
+                Yes {{event.voting.yesCount}} &middot; No {{event.voting.noCount}}
+            {{else}}
+                Votes to remove: {{event.voting.yesCount}}
+            {{/if}}
+            <span class="text-muted">({{event.voting.requiredYes}} of {{event.voting.activeMemberCount}} needed)</span>
+        </p>
+        {{#if event.voting.myChoice}}
+            <p class="small mb-2">Your vote: <strong>{{event.voting.myChoice}}</strong></p>
+        {{/if}}
+        {{#if event.needsReschedule}}
+            <p class="text-warning-emphasis mb-2">This time is taken. It needs a new time before anyone can vote.</p>
+        {{/if}}
+
+        <div class="d-flex flex-wrap gap-2">
+            {{#if event.capabilities.canVoteAdd}}
+                <button type="button" class="btn btn-success btn-sm" data-vote="add" data-choice="yes">Yes</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-vote="add" data-choice="no">No</button>
+            {{/if}}
+            {{#if event.capabilities.canVoteRemove}}
+                <button type="button" class="btn btn-outline-danger btn-sm" data-vote="remove" data-choice="yes">Vote to remove</button>
+            {{/if}}
+            {{#if event.capabilities.canWithdrawAdd}}
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-withdraw="add">Withdraw my vote</button>
+            {{/if}}
+            {{#if event.capabilities.canWithdrawRemove}}
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-withdraw="remove">Withdraw my vote</button>
+            {{/if}}
+        </div>
+        <p class="text-danger small mt-2 mb-0" role="alert" data-vote-error hidden></p>
+    {{/if}}
+</div>

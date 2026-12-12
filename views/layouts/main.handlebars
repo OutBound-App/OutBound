@@ -5,6 +5,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="{{csrfToken}}" />
     <title>{{title}}</title>
     <link rel="stylesheet" href="/public/css/sitestyles.css" />
 
@@ -35,6 +36,7 @@
                     </ul>
                     {{#if isSignedIn}}
                         <form method="post" action="/logout" class="navbar-nav ms-lg-auto align-items-end">
+                            <input type="hidden" name="_csrf" value="{{csrfToken}}" />
                             <button type="submit" class="nav-link">Sign out</button>
                         </form>
                     {{/if}}

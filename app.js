@@ -18,7 +18,7 @@ const sessionSecret = process.env.SESSION_SECRET || "change_this";
 
 const db = await dbConnection();
 
-app.use(express.json());
+app.use(express.json({ limit: '32kb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use("/public", express.static("public"));
 app.use(

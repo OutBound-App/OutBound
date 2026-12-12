@@ -1,7 +1,72 @@
-{{!--
-TODO: Show activity details, creator, status, price, notes, categories and Google Maps links/embed.
-TODO: Show each endpoint in its own zone, voting controls and Reschedule required.
-TODO: Show comments with author/time, Post and own Delete. Include historical comments.
-TODO: Use activity_form for edits: creator/host for proposals, host only for confirmed events.
-TODO: Disable posting on unconfirmed events and all writes on cancelled trips.
---}}
+<main class="container">
+
+    {{> trip_header trip=trip capabilities=capabilities activeTab="proposals"}}
+
+    <article class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">{{event.title}}</h2>
+            <p class="text-muted mb-3">
+                Proposed by {{event.creator.username}} &middot; {{event.status}}
+            </p>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Starts</dt>
+                <dd class="col-sm-9">{{event.startLabel}}</dd>
+                <dt class="col-sm-3">Ends</dt>
+                <dd class="col-sm-9">{{event.endLabel}}</dd>
+                <dt class="col-sm-3">Where</dt>
+                <dd class="col-sm-9">
+                    {{event.location.name}}
+                    {{#if event.location.address}}<div class="text-muted">{{event.location.address}}</div>{{/if}}
+                    {{#if event.mapUrl}}
+                        <a href="{{event.mapUrl}}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+                    {{/if}}
+                </dd>
+                {{#if event.price}}
+                    <dt class="col-sm-3">Price</dt>
+                    <dd class="col-sm-9">{{event.price}}</dd>
+                {{/if}}
+                {{#if event.categories.length}}
+                    <dt class="col-sm-3">Categories</dt>
+                    <dd class="col-sm-9">{{#each event.categories}}<span class="badge text-bg-secondary me-1">{{this}}</span>{{/each}}</dd>
+                {{/if}}
+                {{#if event.notes}}
+                    <dt class="col-sm-3">Notes</dt>
+                    <dd class="col-sm-9">{{event.notes}}</dd>
+                {{/if}}
+            </dl>
+            {{> voting event=event}}
+        </div>
+    </article>
+
+    <section class="mb-4" aria-labelledby="discussionTitle">
+        <h2 class="h5" id="discussionTitle">Comments ({{event.commentCount}})</h2>
+        <ul class="list-group mb-3">
+            {{#each event.comments}}
+                <li class="list-group-item d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <p class="mb-1"><strong>{{author.username}}</strong> <span class="text-muted small">{{timeLabel}}</span></p>
+                        <p class="mb-0 text-break">{{comment}}</p>
+                    </div>
+                    {{#if canDelete}}
+                        <button type="button" class="btn btn-outline-danger btn-sm flex-shrink-0"
+                            data-delete-comment="{{id}}" data-event-id="{{../event.id}}" data-trip-id="{{../event.tripId}}">Delete</button>
+                    {{/if}}
+                </li>
+            {{else}}
+                <li class="list-group-item text-muted">No comments yet.</li>
+            {{/each}}
+        </ul>
+        <p id="commentListError" class="text-danger" role="alert" hidden></p>
+
+        {{#if event.capabilities.canComment}}
+            <form id="commentForm" data-event-id="{{event.id}}" data-trip-id="{{event.tripId}}" novalidate>
+                <label for="comment" class="form-label">Add a comment</label>
+                <textarea class="form-control mb-2" id="comment" name="comment" rows="3" maxlength="1000" required></textarea>
+                <div class="invalid-feedback mb-2">Write something first (up to 1000 characters).</div>
+                <p class="text-danger" role="alert" data-comment-error hidden></p>
+                <button type="submit" class="btn btn-primary">Post</button>
+            </form>
+        {{/if}}
+    </section>
+
+</main>
