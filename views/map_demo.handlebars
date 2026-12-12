@@ -1,0 +1,37 @@
+<main class="container">
+    <h1 class="my-3">Map demo</h1>
+
+    {{#if mapsKey}}
+        <div class="row g-3">
+            <div class="col-lg-4">
+                <form id="placeSearch" class="mb-3" novalidate>
+                    <label for="placeQuery" class="form-label">Search for a place</label>
+                    <div class="d-flex gap-2">
+                        <input type="search" class="form-control" id="placeQuery" maxlength="200" required>
+                        <button type="submit" class="btn btn-primary" id="searchButton" disabled>Search</button>
+                    </div>
+                </form>
+
+                <p class="mb-2">Start: <span id="startName">My location</span></p>
+                <label for="travelMode" class="form-label">Travel by</label>
+                <select class="form-select mb-3" id="travelMode">
+                    <option value="WALKING">Walking</option>
+                    <option value="DRIVING">Driving</option>
+                </select>
+
+                <p id="mapStatus" role="status"></p>
+                <ol id="placeResults" class="list-group list-group-numbered"></ol>
+            </div>
+            <div class="col-lg-8">
+                <gmp-map id="demoMap" center="41.8826,-87.6230" zoom="15" map-id="DEMO_MAP_ID"
+                    style="display: block; height: 600px"></gmp-map>
+            </div>
+        </div>
+
+        <script src="/public/js/map_demo.js"></script>
+        <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;language=en&amp;region=US&amp;loading=async&amp;callback=initDemoMap"
+            async></script>
+    {{else}}
+        <p class="alert alert-warning">No Google Maps key. Check config/secret.js.</p>
+    {{/if}}
+</main>
