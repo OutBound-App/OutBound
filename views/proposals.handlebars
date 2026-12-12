@@ -1,6 +1,32 @@
-{{!--
-TODO: Show activity_form, proposals and detail links.
-TODO: Show title, endpoint zones, location, categories, vote counts and voting controls.
-TODO: Show Reschedule required; freeing a slot must not restart voting.
-TODO: Allow creator/host edits; make cancelled trips read-only.
---}}
+<main class="container">
+
+    {{> trip_header trip=trip capabilities=capabilities activeTab="proposals"}}
+
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link{{#unless isHistory}} active{{/unless}}" href="/trips/{{trip.id}}/proposals">Open proposals</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link{{#if isHistory}} active{{/if}}" href="/trips/{{trip.id}}/proposals?stage=unconfirmed">Activity history</a>
+        </li>
+    </ul>
+
+    {{#each items}}
+        <article class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5">
+                    <a href="/trips/{{tripId}}/events/{{id}}">{{title}}</a>
+                </h2>
+                <p class="mb-1">{{startLabel}} to {{endLabel}}</p>
+                <p class="text-muted mb-1">{{location.name}} &middot; by {{creator.username}} &middot; {{commentCount}} comments</p>
+                {{#each categories}}<span class="badge text-bg-secondary me-1">{{this}}</span>{{/each}}
+                {{> voting event=this}}
+            </div>
+        </article>
+    {{else}}
+        <p class="text-muted">
+            {{#if isHistory}}Nothing has been voted down or removed yet.{{else}}No open proposals yet.{{/if}}
+        </p>
+    {{/each}}
+
+</main>

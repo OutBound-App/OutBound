@@ -8,6 +8,7 @@ import {
     returnError
 } from "../helpers.js";
 import * as trips from "../data/trips.js";
+import * as events from "../data/events.js";
 import { redirectIfAuthenticated, needUser } from "../middleware.js";
 
 const router = Router();
@@ -21,8 +22,19 @@ const router = Router();
 // Accounts
 // TODO: Check CSRF on auth writes; keep GET /api/auth/session public.
 // TODO: Require sign-in for logout only.
-router.route("/auth/session").get(async (req, res, next) => {
-    // TODO: Return 200 {data:{user,csrfToken}}; use null for guests. Grant no trip access.
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:20
+ * @description Tell the browser who is signed in and which CSRF token to send.
+ */
+router.route("/auth/session").get((req, res) => {
+    const user = req.session.user;
+    return res.json({
+        data: {
+            user: user ? { id: String(user._id), username: user.username, email: user.email } : null,
+            csrfToken: req.session.csrfToken
+        }
+    });
 });
 
 router
@@ -212,8 +224,11 @@ router.route("/trips/:t/members/:u").delete(needUser, async (req, res, next) => 
 // Events, voting, comments and maps
 router
     .route("/trips/:t/events")
-    .get(async (req, res, next) => {
-        // TODO: Call events.listEvents with status/filters; return 200 {data:{items}}, including requested history.
+    .get(needUser, async (req, res) => {
+        // Activity list; ?status=unconfirmed shows history.
+        const { status, ...filters } = req.query;
+        const data = await events.listEvents(req.params.t, req.session.user._id, status, filters);
+        return res.json({ data });
     })
     .post(async (req, res, next) => {
         // TODO: Active accepted member: call events.createEvent; return 201 {data:EventDetail}.
@@ -221,29 +236,49 @@ router
 
 router
     .route("/trips/:t/events/:e")
-    .get(async (req, res, next) => {
-        // TODO: Require accepted membership and matching trip/event; call events.getEvent; return 200 {data:EventDetail}.
+    .get(needUser, async (req, res) => {
+        // One activity with votes and comments.
+        const data = await events.getEvent(req.params.t, req.session.user._id, req.params.e);
+        return res.json({ data });
     })
     .patch(async (req, res, next) => {
         // TODO: Active proposal creator/host: call events.updateProposal; return 200 {data:EventDetail}.
     });
 
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:45
+ * @description Yes/No on a proposal, or take that vote back.
+ */
 router
     .route("/trips/:t/events/:e/votes/add")
-    .put(async (req, res, next) => {
-        // TODO: Validate {choice:yes|no,expectedStatus:proposed}; call castAddVote; return 200 {data:EventDetail}. Reject blocked proposals.
+    .put(needUser, async (req, res) => {
+        const { choice, expectedStatus } = events.voteFields(req.body, "add");
+        const { t, e } = req.params;
+        return res.json({ data: await events.castAddVote(t, req.session.user._id, e, choice, expectedStatus) });
     })
-    .delete(async (req, res, next) => {
-        // TODO: Validate {expectedStatus:proposed}; call withdrawAddVote; return 200 {data:EventDetail}. Allow blocked proposals.
+    .delete(needUser, async (req, res) => {
+        const { expectedStatus } = events.voteFields(req.body, "add", true);
+        const { t, e } = req.params;
+        return res.json({ data: await events.withdrawAddVote(t, req.session.user._id, e, expectedStatus) });
     });
 
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:45
+ * @description Vote to drop a confirmed activity, or take that vote back.
+ */
 router
     .route("/trips/:t/events/:e/votes/remove")
-    .put(async (req, res, next) => {
-        // TODO: Validate {choice:yes,expectedStatus:confirmed}; call castRemoveVote for this event only; return 200 {data:EventDetail}.
+    .put(needUser, async (req, res) => {
+        const { expectedStatus } = events.voteFields(req.body, "remove");
+        const { t, e } = req.params;
+        return res.json({ data: await events.castRemoveVote(t, req.session.user._id, e, expectedStatus) });
     })
-    .delete(async (req, res, next) => {
-        // TODO: Validate {expectedStatus:confirmed}; call withdrawRemoveVote; return 200 {data:EventDetail}.
+    .delete(needUser, async (req, res) => {
+        const { expectedStatus } = events.voteFields(req.body, "remove", true);
+        const { t, e } = req.params;
+        return res.json({ data: await events.withdrawRemoveVote(t, req.session.user._id, e, expectedStatus) });
     });
 
 router.route("/trips/:t/itinerary").get(async (req, res, next) => {
@@ -263,19 +298,34 @@ router.route("/trips/:t/map").get(async (req, res, next) => {
     // TODO: Require trip-local day; call listMap and return ordered 200 {data:{day,timeZone,stops}}.
 });
 
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:45
+ * @description Read the discussion or add to it.
+ */
 router
     .route("/trips/:t/events/:e/comments")
-    .get(async (req, res, next) => {
-        // TODO: Call listComments; return 200 {data:{items}}. Accepted members may read history/cancelled trips.
+    .get(needUser, async (req, res) => {
+        const { t, e } = req.params;
+        return res.json({ data: await events.listComments(t, req.session.user._id, e) });
     })
-    .post(async (req, res, next) => {
-        // TODO: Active proposed/confirmed event, {comment}: call addComment; return 201 {data:{comment}}.
+    .post(needUser, async (req, res) => {
+        const { t, e } = req.params;
+        const data = await events.addComment(t, req.session.user._id, e, req.body);
+        return res.status(201).json({ data });
     });
 
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:45
+ * @description Remove your own comment.
+ */
 router
     .route("/trips/:t/events/:e/comments/:c")
-    .delete(async (req, res, next) => {
-        // TODO: Active trip, own comment only: call deleteComment; return empty 204.
+    .delete(needUser, async (req, res) => {
+        const { t, e, c } = req.params;
+        await events.deleteComment(t, req.session.user._id, e, c);
+        return res.status(204).end();
     });
 
 router.route("/trips/:t/location-preview").post(async (req, res, next) => {

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { csrfGuard } from "../middleware.js";
 const router = Router();
 
 // JSON account actions are in api_routes.js.
@@ -18,7 +19,7 @@ router.route("/login").get(async (req, res, next) => {
     return res.render("signin");
 });
 
-router.route("/logout").post(async (req, res, next) => {
+router.route("/logout").post(csrfGuard, async (req, res, next) => {
     const { path, domain, httpOnly, sameSite, secure } = req.session.cookie;
     req.session.destroy((err) => {
         if (err) {

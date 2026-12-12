@@ -1,5 +1,5 @@
-{{!--
-TODO: Show a safe status/message and a link to Trips or Login.
-TODO: Use for page errors; APIs return JSON. Hide internal errors.
-TODO: Show validation errors beside the original form fields.
---}}
+<main class="container">
+    <h1 class="my-3">Something is not right</h1>
+    <div class="alert alert-danger" role="alert">{{error}}</div>
+    <p><a href="/trips">Back to your trips</a></p>
+</main>

@@ -63,16 +63,26 @@ function validateTripForm(form) {
 function validateActivityForm(form) {
   // TODO: Check title, categories, endpoint zones, UTC order and Point [lng,lat].
 }
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Trim the comment and check the length. The server checks it again.
+ */
 function validateCommentForm(form) {
-  // TODO: Trim comment to 1-1000 characters and show field errors. Validate again on the server.
+  const field = form.elements.comment;
+  const comment = field.value.trim();
+  const valid = comment.length > 0 && comment.length <= 1000;
+  field.classList.toggle('is-invalid', !valid);
+  return valid ? { comment } : null;
 }
 
 // Shared browser handlers follow the form validators.
 
 async function apiRequest(url, options) {
+  const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
   const response = await fetch(url, {
     ...options,
-    headers: { Accept: 'application/json', ...options?.headers }
+    headers: { Accept: 'application/json', 'X-CSRF-Token': token, ...options?.headers }
   });
   if (response.status === 204) return;
 
@@ -97,6 +107,8 @@ function bindOutboundForms() {
   bindCancelTripModal();
   bindNewTripForm();
   bindLeaveTripModal();
+  bindVoteButtons();
+  bindComments();
   // TODO: Bind the other forms.
 }
 async function submitRegistration(form) {
@@ -413,21 +425,155 @@ function activityInput(form) {
 async function saveActivity(form, tripId, eventId, status) {
       // TODO: Validate; POST events to create, PATCH events/:e for proposals or itinerary/:e for confirmed edits.
     }
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Send a vote. phase is add or remove.
+ */
 async function vote(tripId, eventId, phase, choice, expectedStatus) {
-      // TODO: PUT votes/add or votes/remove with {choice,expectedStatus}; show conflicts/stale stages or refresh.
-    }
+  return apiRequest(voteUrl(tripId, eventId, phase), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ choice, expectedStatus })
+  });
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Take a vote back.
+ */
 async function withdrawVote(tripId, eventId, phase, expectedStatus) {
-      // TODO: DELETE votes/add or votes/remove with {expectedStatus}, then refresh.
+  return apiRequest(voteUrl(tripId, eventId, phase), {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expectedStatus })
+  });
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Address of one activity in the API.
+ */
+function eventUrl(tripId, eventId) {
+  return `/api/trips/${encodeURIComponent(tripId)}/events/${encodeURIComponent(eventId)}`;
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Address of the add or remove ballot.
+ */
+function voteUrl(tripId, eventId, phase) {
+  return `${eventUrl(tripId, eventId)}/votes/${phase}`;
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Hook up the vote buttons. The page reloads afterwards so counts and
+ *   buttons come straight from the server.
+ */
+function bindVoteButtons() {
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('button[data-vote], button[data-withdraw]');
+    if (!button || button.disabled) return;
+
+    const box = button.closest('[data-event-id]');
+    const { tripId, eventId } = box.dataset;
+    const { vote: phase, choice, withdraw } = button.dataset;
+    const status = (phase ?? withdraw) === 'add' ? 'proposed' : 'confirmed';
+    const feedback = box.querySelector('[data-vote-error]');
+    const buttons = box.querySelectorAll('button');
+
+    buttons.forEach(item => { item.disabled = true; });
+    feedback.hidden = true;
+    try {
+      if (withdraw) await withdrawVote(tripId, eventId, withdraw, status);
+      else await vote(tripId, eventId, phase, choice, status);
+      window.location.reload();
+    } catch (error) {
+      feedback.textContent = error.message;
+      feedback.hidden = false;
+      buttons.forEach(item => { item.disabled = false; });
     }
+  });
+}
+
 async function removeConfirmedActivity(tripId, eventId) {
       // TODO: Host DELETE itinerary/:e, then open itinerary. Keep event history.
     }
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Post a comment. What you typed stays put if it fails.
+ */
 async function postComment(form, tripId, eventId) {
-      // TODO: Validate and POST {comment}; refresh on success and keep text on errors.
-    }
+  const body = validateCommentForm(form);
+  if (!body) return null;
+
+  return apiRequest(`${eventUrl(tripId, eventId)}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Delete one of your comments.
+ */
 async function deleteComment(tripId, eventId, commentId) {
-      // TODO: DELETE own comment; server checks author and active trip.
+  return apiRequest(`${eventUrl(tripId, eventId)}/comments/${encodeURIComponent(commentId)}`,
+    { method: 'DELETE' });
+}
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:50
+ * @description Hook up the comment form and the delete buttons.
+ */
+function bindComments() {
+  const form = document.getElementById('commentForm');
+  form?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const feedback = form.querySelector('[data-comment-error]');
+    if (button.disabled) return;
+
+    button.disabled = true;
+    feedback.hidden = true;
+    try {
+      if (await postComment(form, form.dataset.tripId, form.dataset.eventId)) window.location.reload();
+    } catch (error) {
+      feedback.textContent = error.message;
+      feedback.hidden = false;
+    } finally {
+      button.disabled = false;
     }
+  });
+
+  document.querySelectorAll('[data-delete-comment]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const { tripId, eventId, deleteComment: commentId } = button.dataset;
+      const feedback = document.getElementById('commentListError');
+
+      button.disabled = true;
+      feedback.hidden = true;
+      try {
+        await deleteComment(tripId, eventId, commentId);
+        window.location.reload();
+      } catch (error) {
+        feedback.textContent = error.message;
+        feedback.hidden = false;
+        button.disabled = false;
+      }
+    });
+  });
+}
+
 async function previewLocation(form, tripId) {
       // TODO: POST location-preview with {link}; fill name/address/placeId/pin and allow manual edits.
     }
