@@ -618,3 +618,31 @@ export const requireActive = (trip) => {
     fail(409, 'TRIP_CANCELLED', 'Trip is cancelled; no further changes are allowed.');
   }
 };
+
+/**
+ * @author tianyi
+ * @date 2026-12-12 09:20
+ * @description Run one trip write inside a transaction. It checks membership and
+ *   bumps trip.revision first, so two writes to the same trip cannot slip past each other.
+ */
+export async function withTripMutation(tripId, actorId, operation, membership = 'accepted') {
+  const db = await dbConnection();
+  const session = client.startSession();
+  let result;
+
+  try {
+    await session.withTransaction(async () => {
+      const found = await readTrip(tripId, actorId, { status: membership, session });
+      requireActive(found);
+      const trip = await db.collection('trips').findOneAndUpdate(
+        { _id: found._id },
+        { $inc: { revision: 1 } },
+        { session, returnDocument: 'after' }
+      );
+      result = await operation({ db, session, trip, actorId: String(actorId) });
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}
