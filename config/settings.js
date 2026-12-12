@@ -1,7 +1,8 @@
+import 'dotenv/config';
 import { decryptSecret } from './keyCrypto.js';
 
 export const mongoConfig = {
-  serverUrl: 'mongodb://localhost:27017/',
+  serverUrl: process.env.MONGO_URI || 'mongodb://localhost:27017/?replicaSet=rs0',
   database: 'outbound'
 };
 
