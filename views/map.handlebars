@@ -1,7 +1,99 @@
-{{!--
-TODO: Show day/category/creator filters, numbered confirmed stops and an ordered list.
-TODO: Match itinerary results/order; link pins to details and keep filters in the agenda link.
-TODO: Show Leaflet/OpenStreetMap attribution and tile errors; keep the stop list usable.
-TODO: Add Google place/directions links and optional embeds when a key is set.
-TODO: Keep the list without tiles/key; disable writes on cancelled trips.
---}}
+{{> trip_header trip=trip capabilities=capabilities activeTab="map"}}
+
+<div class="container">
+<section class="trip-map-controls mb-3" aria-label="Map filters">
+    <form method="get" action="/trips/{{trip.id}}/map" class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label for="mapDay" class="form-label">Day</label>
+            <select id="mapDay" name="day" class="form-select">
+                {{#each tripDays}}
+                    <option value="{{this}}" {{#if (eq this ../day)}}selected{{/if}}>{{this}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+        <div class="col-auto">
+            <label for="mapCategory" class="form-label">Category</label>
+            <select id="mapCategory" name="category" class="form-select">
+                <option value="">All categories</option>
+                <option value="food" {{#if (eq filters.category "food")}}selected{{/if}}>Food</option>
+                <option value="transit" {{#if (eq filters.category "transit")}}selected{{/if}}>Transit</option>
+                <option value="lodging" {{#if (eq filters.category "lodging")}}selected{{/if}}>Lodging</option>
+                <option value="culture" {{#if (eq filters.category "culture")}}selected{{/if}}>Culture</option>
+                <option value="outdoors" {{#if (eq filters.category "outdoors")}}selected{{/if}}>Outdoors</option>
+                <option value="other" {{#if (eq filters.category "other")}}selected{{/if}}>Other</option>
+            </select>
+        </div>
+
+        <div class="col-auto">
+            <label for="mapTravelMode" class="form-label">Route mode</label>
+            <select id="mapTravelMode" class="form-select">
+                <option value="DRIVING">Driving</option>
+                <option value="WALKING">Walking</option>
+            </select>
+        </div>
+
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </div>
+    </form>
+</section>
+
+<section class="trip-map-layout">
+    <div class="trip-map-stops">
+        <h2 class="h5 mb-2">Stops for {{day}}</h2>
+        <p id="mapStatus" class="text-muted small" role="status" aria-live="polite"></p>
+
+        {{#if stops.length}}
+            <ol class="list-group list-group-numbered mb-3" id="mapStopList">
+                {{#each stops}}
+                    <li class="list-group-item trip-stop-card" data-stop-index="{{@index}}">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <a href="/trips/{{../trip.id}}/events/{{this.eventId}}" class="fw-semibold">{{this.title}}</a>
+                                <div class="small text-muted">{{this.startLabel}} – {{this.endLabel}}</div>
+                                {{#if this.address}}
+                                    <div class="small">{{this.address}}</div>
+                                {{/if}}
+                            </div>
+                            <div class="d-flex flex-column gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary focus-stop-btn"
+                                    data-stop-index="{{@index}}">Show pin</button>
+                                {{#if this.googleUrl}}
+                                    <a href="{{this.googleUrl}}" target="_blank" rel="noopener noreferrer"
+                                        class="btn btn-sm btn-outline-secondary">Maps</a>
+                                {{/if}}
+                            </div>
+                        </div>
+                    </li>
+                {{/each}}
+            </ol>
+
+            {{#if directionsLinks.length}}
+                <div class="d-flex flex-wrap gap-2">
+                    {{#each directionsLinks}}
+                        <a href="{{this.googleUrl}}" target="_blank" rel="noopener noreferrer"
+                            class="btn btn-sm btn-secondary">Open route in Google Maps</a>
+                    {{/each}}
+                </div>
+            {{/if}}
+        {{else}}
+            <p class="alert alert-info">No confirmed activities scheduled for {{day}}.</p>
+        {{/if}}
+    </div>
+
+    <div class="trip-map-canvas-wrap">
+        {{#if mapsKey}}
+            <div id="tripMap" class="trip-map-canvas" data-map-id="{{mapId}}"></div>
+        {{else}}
+            <p class="alert alert-warning">Set GOOGLE_MAPS_API_KEY in .env to display the interactive map.</p>
+        {{/if}}
+    </div>
+</section>
+</div>
+
+<script id="mapStopsData" type="application/json">{{{stopsJson}}}</script>
+{{#if mapsKey}}
+    <script src="/public/js/map.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;loading=async&amp;v=weekly&amp;callback=initTripMap" async></script>
+{{/if}}
