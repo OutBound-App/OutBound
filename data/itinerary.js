@@ -1,7 +1,7 @@
 import { dbConnection } from '../config/mongoConnection.js';
 import { fail } from '../helpers.js';
 import { overlapIds } from './eventRules.js';
-import { eventDetail, eventView, findEvent, scheduleFilter } from './eventView.js';
+import { eventDetail, findEvent, listEvents, scheduleFilter } from './eventView.js';
 import { googleMapLinks } from './googleMaps.js';
 import { validateConfirmedPatch } from './itineraryValidation.js';
 import { writeLog } from './logs.js';
@@ -38,18 +38,7 @@ function hasMaterialChange(existing, updates) {
  * Return confirmed itinerary events matching optional day/category/creatorId filters.
  */
 export async function listItinerary(tripId, actorId, filters = {}) {
-  const trip = await readTrip(tripId, actorId);
-  const query = scheduleFilter(trip, filters, false);
-
-  const db = await dbConnection();
-  const eventsCol = db.collection('events');
-  const found = await eventsCol.find(query).sort({ startTime: 1, _id: 1 }).toArray();
-  const confirmed = await eventsCol.find({ tripId: trip._id, status: 'confirmed' }).toArray();
-  const context = { db, confirmed };
-
-  return {
-    items: await Promise.all(found.map(event => eventView(event, trip, actorId, context)))
-  };
+  return listEvents(tripId, actorId, 'confirmed', filters);
 }
 
 /**
@@ -132,18 +121,21 @@ export async function editConfirmedEvent(tripId, actorId, eventId, body) {
       const proposals = await eventsCol
         .find({ tripId: context.trip._id, status: 'proposed', needsReschedule: { $ne: true } })
         .toArray();
+      const conflictedIds = proposals
+        .filter(proposal => overlapIds(proposal, [candidate]).length > 0)
+        .map(proposal => proposal._id);
 
-      for (const proposal of proposals) {
-        if (overlapIds(proposal, [candidate]).length > 0) {
-          await eventsCol.updateOne(
-            { _id: proposal._id },
-            { $set: { needsReschedule: true, updatedAt: now } }
-          );
+      if (conflictedIds.length > 0) {
+        await eventsCol.updateMany(
+          { _id: { $in: conflictedIds } },
+          { $set: { needsReschedule: true, updatedAt: now } }
+        );
+        for (const proposalId of conflictedIds) {
           await writeLog(
             context,
             'event.reschedule_required',
             'event',
-            proposal._id,
+            proposalId,
             'Time now clashes with a confirmed activity.'
           );
         }
