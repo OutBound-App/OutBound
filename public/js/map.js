@@ -1,178 +1,164 @@
-(function () {
+function setMapStatus(text) {
     const statusEl = document.getElementById("mapStatus");
-    const stopsScript = document.getElementById("mapStopsData");
-    const mapContainer = document.getElementById("tripMap");
-    const modeSelect = document.getElementById("mapTravelMode");
+    if (statusEl) statusEl.textContent = text;
+}
 
-    if (!stopsScript) return;
-
-    let stops = [];
+function readStops(mapEl) {
+    if (!mapEl?.dataset.stops) return [];
     try {
-        stops = JSON.parse(stopsScript.textContent || "[]");
+        return JSON.parse(mapEl.dataset.stops);
     } catch {
-        stops = [];
+        return [];
     }
+}
 
-    function setStatus(text) {
-        if (statusEl) statusEl.textContent = text;
+function buildInfoBox(stop) {
+    const box = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = `${stop.order}. ${stop.title}`;
+    box.append(title);
+
+    if (stop.address) {
+        const addr = document.createElement("div");
+        addr.textContent = stop.address;
+        box.append(addr);
     }
+    return box;
+}
 
-    function createInfoContent(stop) {
-        const wrapper = document.createElement("div");
-        const title = document.createElement("strong");
-        title.textContent = `${stop.order}. ${stop.title}`;
-        wrapper.append(title);
+function openStopPopup(map, infoWindow, marker, stop) {
+    infoWindow.setContent(buildInfoBox(stop));
+    infoWindow.open({ anchor: marker, map });
+}
 
-        if (stop.address) {
-            const addr = document.createElement("div");
-            addr.textContent = stop.address;
-            wrapper.append(addr);
-        }
-        return wrapper;
-    }
+function clearPolylines(lines) {
+    lines.forEach((line) => line.setMap(null));
+    lines.length = 0;
+}
 
-    window.initTripMap = async function () {
-        if (!mapContainer || stops.length === 0) {
-            if (stops.length === 0) setStatus("No stops to plot for this day.");
-            return;
-        }
+function drawStraightFallback(map, stops, Polyline, activeLines) {
+    clearPolylines(activeLines);
+    const fallback = new Polyline({
+        map,
+        path: stops.map((s) => ({ lat: s.lat, lng: s.lng })),
+        strokeColor: "#6c757d",
+        strokeWeight: 3
+    });
+    activeLines.push(fallback);
+}
 
-        try {
-            const { Map, Polyline, InfoWindow } = await google.maps.importLibrary("maps");
-            const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker");
-            const { Route } = await google.maps.importLibrary("routes");
-            const { LatLngBounds } = await google.maps.importLibrary("core");
+async function drawChainedRoute(map, stops, travelMode, libs, activeLines) {
+    if (stops.length < 2) return;
+    clearPolylines(activeLines);
+    setMapStatus("Calculating route...");
 
-            const mapId = mapContainer.dataset.mapId || "DEMO_MAP_ID";
-            const firstPos = { lat: stops[0].lat, lng: stops[0].lng };
+    const { Route, Polyline } = libs;
+    const chunkSize = 10;
+    let totalMeters = 0;
+    let totalMillis = 0;
 
-            const map = new Map(mapContainer, {
-                center: firstPos,
-                zoom: 13,
-                mapId
+    try {
+        for (let i = 0; i < stops.length - 1; i += chunkSize) {
+            const segment = stops.slice(i, i + chunkSize + 1);
+            const intermediates = segment
+                .slice(1, -1)
+                .map((s) => ({ location: { lat: s.lat, lng: s.lng } }));
+
+            const { routes } = await Route.computeRoutes({
+                origin: { lat: segment[0].lat, lng: segment[0].lng },
+                destination: {
+                    lat: segment[segment.length - 1].lat,
+                    lng: segment[segment.length - 1].lng
+                },
+                intermediates,
+                travelMode,
+                fields: ["path", "distanceMeters", "durationMillis"]
             });
 
-            const infoWindow = new InfoWindow();
-            const bounds = new LatLngBounds();
-            const markers = [];
+            if (!routes?.length) throw new Error("No route found");
 
-            stops.forEach((stop, index) => {
-                const position = { lat: stop.lat, lng: stop.lng };
-                bounds.extend(position);
+            const [route] = routes;
+            const polylines = route.createPolylines
+                ? route.createPolylines()
+                : [new Polyline({ path: route.path, strokeColor: "#0d6efd", strokeWeight: 5 })];
 
-                const pin = new PinElement({ glyphText: String(stop.order) });
-                const marker = new AdvancedMarkerElement({
-                    map,
-                    position,
-                    title: stop.title,
-                    content: pin.element
-                });
-
-                marker.addListener("click", () => {
-                    infoWindow.setContent(createInfoContent(stop));
-                    infoWindow.open({ anchor: marker, map });
-                });
-
-                markers.push(marker);
+            polylines.forEach((line) => {
+                line.setMap(map);
+                activeLines.push(line);
             });
 
-            if (stops.length > 1) {
-                map.fitBounds(bounds);
-            }
-
-            document.querySelectorAll(".focus-stop-btn").forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    const idx = Number(btn.dataset.stopIndex);
-                    const marker = markers[idx];
-                    const stop = stops[idx];
-                    if (!marker || !stop) return;
-                    map.panTo({ lat: stop.lat, lng: stop.lng });
-                    map.setZoom(15);
-                    infoWindow.setContent(createInfoContent(stop));
-                    infoWindow.open({ anchor: marker, map });
-                });
-            });
-
-            let activeLines = [];
-
-            function clearLines() {
-                activeLines.forEach((line) => line.setMap(null));
-                activeLines = [];
-            }
-
-            function drawFallbackLine() {
-                clearLines();
-                const path = stops.map((s) => ({ lat: s.lat, lng: s.lng }));
-                const fallback = new Polyline({
-                    map,
-                    path,
-                    strokeColor: "#6c757d",
-                    strokeWeight: 3
-                });
-                activeLines.push(fallback);
-            }
-
-            async function drawChainedRoute() {
-                if (stops.length < 2) return;
-                clearLines();
-                setStatus("Calculating route...");
-
-                const travelMode = modeSelect?.value || "DRIVING";
-                const chunkSize = 10;
-                let totalMeters = 0;
-                let totalMillis = 0;
-
-                try {
-                    for (let i = 0; i < stops.length - 1; i += chunkSize) {
-                        const segment = stops.slice(i, i + chunkSize + 1);
-                        const origin = { lat: segment[0].lat, lng: segment[0].lng };
-                        const destination = {
-                            lat: segment[segment.length - 1].lat,
-                            lng: segment[segment.length - 1].lng
-                        };
-                        const intermediates = segment
-                            .slice(1, -1)
-                            .map((s) => ({ location: { lat: s.lat, lng: s.lng } }));
-
-                        const { routes } = await Route.computeRoutes({
-                            origin,
-                            destination,
-                            intermediates,
-                            travelMode,
-                            fields: ["path", "distanceMeters", "durationMillis"]
-                        });
-
-                        if (!routes || routes.length === 0) {
-                            throw new Error("No route found");
-                        }
-
-                        const [route] = routes;
-                        const polylines = route.createPolylines
-                            ? route.createPolylines()
-                            : [new Polyline({ path: route.path, strokeColor: "#0d6efd", strokeWeight: 5 })];
-
-                        polylines.forEach((p) => {
-                            p.setMap(map);
-                            activeLines.push(p);
-                        });
-
-                        totalMeters += route.distanceMeters || 0;
-                        totalMillis += route.durationMillis || 0;
-                    }
-
-                    const km = (totalMeters / 1000).toFixed(1);
-                    const mins = Math.round(totalMillis / 60000);
-                    setStatus(`Route total: ${km} km (${mins} min)`);
-                } catch {
-                    drawFallbackLine();
-                    setStatus("Direct road route unavailable for one or more stops; showing straight-line order.");
-                }
-            }
-
-            await drawChainedRoute();
-            modeSelect?.addEventListener("change", drawChainedRoute);
-        } catch {
-            setStatus("Unable to load Google Maps. Use the ordered stop list and external links.");
+            totalMeters += route.distanceMeters || 0;
+            totalMillis += route.durationMillis || 0;
         }
-    };
-})();
+
+        const km = (totalMeters / 1000).toFixed(1);
+        const mins = Math.round(totalMillis / 60000);
+        setMapStatus(`Route total: ${km} km (${mins} min)`);
+    } catch {
+        drawStraightFallback(map, stops, Polyline, activeLines);
+        setMapStatus("Direct road route unavailable for one or more stops; showing straight-line order.");
+    }
+}
+
+window.initTripMap = async function () {
+    const mapEl = document.getElementById("tripMap");
+    const stops = readStops(mapEl);
+    if (!mapEl || stops.length === 0) {
+        if (stops.length === 0) setMapStatus("No stops to plot for this day.");
+        return;
+    }
+
+    try {
+        const { Map, Polyline, InfoWindow } = await google.maps.importLibrary("maps");
+        const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker");
+        const { Route } = await google.maps.importLibrary("routes");
+        const { LatLngBounds } = await google.maps.importLibrary("core");
+
+        const map = new Map(mapEl, {
+            center: { lat: stops[0].lat, lng: stops[0].lng },
+            zoom: 13,
+            mapId: mapEl.dataset.mapId || "DEMO_MAP_ID"
+        });
+
+        const infoWindow = new InfoWindow();
+        const bounds = new LatLngBounds();
+        const markers = stops.map((stop) => {
+            const position = { lat: stop.lat, lng: stop.lng };
+            bounds.extend(position);
+
+            const pin = new PinElement({ glyphText: String(stop.order) });
+            const marker = new AdvancedMarkerElement({
+                map,
+                position,
+                title: stop.title,
+                content: pin.element
+            });
+            marker.addListener("click", () => openStopPopup(map, infoWindow, marker, stop));
+            return marker;
+        });
+
+        if (stops.length > 1) map.fitBounds(bounds);
+
+        document.querySelectorAll(".focus-stop-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const idx = Number(btn.dataset.stopIndex);
+                const marker = markers[idx];
+                const stop = stops[idx];
+                if (!marker || !stop) return;
+                map.panTo({ lat: stop.lat, lng: stop.lng });
+                map.setZoom(15);
+                openStopPopup(map, infoWindow, marker, stop);
+            });
+        });
+
+        const activeLines = [];
+        const modeSelect = document.getElementById("mapTravelMode");
+        const redraw = () =>
+            drawChainedRoute(map, stops, modeSelect?.value || "DRIVING", { Route, Polyline }, activeLines);
+
+        await redraw();
+        modeSelect?.addEventListener("change", redraw);
+    } catch {
+        setMapStatus("Unable to load Google Maps. Use the ordered stop list and external links.");
+    }
+};

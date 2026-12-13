@@ -88,10 +88,11 @@ router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
   const { trip } = tripDetail;
 
   const day = req.query.day || trip.displayStartDate;
-  const mapData = await events.listMap(req.params.t, actorId, {
-    ...req.query,
-    day
-  });
+  const queryFilters = { day };
+  if (req.query.category) queryFilters.category = req.query.category;
+  if (req.query.creatorId) queryFilters.creatorId = req.query.creatorId;
+
+  const mapData = await events.listMap(req.params.t, actorId, queryFilters);
 
   const tripDays = [];
   let cursor = DateTime.fromISO(trip.displayStartDate, { zone: trip.timeZone });
@@ -111,7 +112,7 @@ router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
   }));
 
   const directionsLinks = events.googleDirectionsLinks(stops);
-  const stopsJson = JSON.stringify(stops).replace(/</g, '\\u003c');
+  const stopsJson = JSON.stringify(stops);
 
   return res.render('map', {
     ...tripDetail,

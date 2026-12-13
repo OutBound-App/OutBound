@@ -84,7 +84,7 @@
 
     <div class="trip-map-canvas-wrap">
         {{#if mapsKey}}
-            <div id="tripMap" class="trip-map-canvas" data-map-id="{{mapId}}"></div>
+            <div id="tripMap" class="trip-map-canvas" data-map-id="{{mapId}}" data-stops="{{stopsJson}}"></div>
         {{else}}
             <p class="alert alert-warning">Set GOOGLE_MAPS_API_KEY in .env to display the interactive map.</p>
         {{/if}}
@@ -92,7 +92,6 @@
 </section>
 </div>
 
-<script id="mapStopsData" type="application/json">{{{stopsJson}}}</script>
 {{#if mapsKey}}
     <script src="/public/js/map.js"></script>
     <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;loading=async&amp;v=weekly&amp;callback=initTripMap" async></script>
