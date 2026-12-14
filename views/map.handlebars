@@ -43,48 +43,52 @@
     </form>
 </section>
 
+{{#if stops.length}}
 <section class="trip-map-layout">
     <div class="trip-map-stops">
         <h2 class="h5 mb-2">Stops for {{day}}</h2>
         <p id="mapStatus" class="text-muted small" role="status" aria-live="polite"></p>
 
-        {{#if stops.length}}
-            <ol class="list-group list-group-numbered mb-3" id="mapStopList">
-                {{#each stops}}
-                    <li class="list-group-item trip-stop-card" data-stop-index="{{@index}}">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <div>
-                                <a href="/trips/{{../trip.id}}/events/{{this.eventId}}" class="fw-semibold">{{this.title}}</a>
-                                <div class="small text-muted">{{this.startLabel}} – {{this.endLabel}}</div>
-                                {{#if this.address}}
-                                    <div class="small">{{this.address}}</div>
-                                {{/if}}
-                            </div>
-                            <div class="d-flex flex-column gap-1">
-                                {{#if ../mapsKey}}
-                                    <button type="button" class="btn btn-sm btn-outline-primary focus-stop-btn"
-                                        data-stop-index="{{@index}}">Show pin</button>
-                                {{/if}}
-                                {{#if this.googleUrl}}
-                                    <a href="{{this.googleUrl}}" target="_blank" rel="noopener noreferrer"
-                                        class="btn btn-sm btn-outline-secondary">Maps</a>
-                                {{/if}}
-                            </div>
+        <ol class="list-group list-group-numbered mb-3" id="mapStopList">
+            {{#each stops}}
+                <li class="list-group-item trip-stop-card" data-stop-index="{{@index}}">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <a href="/trips/{{../trip.id}}/events/{{this.eventId}}" class="fw-semibold">{{this.title}}</a>
+                            <div class="small text-muted">{{this.startLabel}} – {{this.endLabel}}</div>
+                            {{#if this.address}}
+                                <div class="small">{{this.address}}</div>
+                            {{/if}}
+                            {{#if ../mapsKey}}
+                                <div class="form-check mt-1">
+                                    <input type="checkbox" class="form-check-input route-stop-toggle"
+                                        id="routeStop{{@index}}" data-stop-index="{{@index}}" checked />
+                                    <label for="routeStop{{@index}}" class="form-check-label small">Include in route</label>
+                                </div>
+                            {{/if}}
                         </div>
-                    </li>
-                {{/each}}
-            </ol>
+                        <div class="d-flex flex-column gap-1">
+                            {{#if ../mapsKey}}
+                                <button type="button" class="btn btn-sm btn-outline-primary focus-stop-btn"
+                                    data-stop-index="{{@index}}">Show pin</button>
+                            {{/if}}
+                            {{#if this.googleUrl}}
+                                <a href="{{this.googleUrl}}" target="_blank" rel="noopener noreferrer"
+                                    class="btn btn-sm btn-outline-secondary">Maps</a>
+                            {{/if}}
+                        </div>
+                    </div>
+                </li>
+            {{/each}}
+        </ol>
 
-            {{#if directionsLinks.length}}
-                <div class="d-flex flex-wrap gap-2">
-                    {{#each directionsLinks}}
-                        <a href="{{this.googleUrl}}" target="_blank" rel="noopener noreferrer"
-                            class="btn btn-sm btn-secondary">Open route in Google Maps</a>
-                    {{/each}}
-                </div>
-            {{/if}}
-        {{else}}
-            <p class="alert alert-info">No confirmed activities scheduled for {{day}}.</p>
+        {{#if directionsLinks.length}}
+            <div class="d-flex flex-wrap gap-2">
+                {{#each directionsLinks}}
+                    <a href="{{this.googleUrl}}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm btn-secondary">Open route in Google Maps</a>
+                {{/each}}
+            </div>
         {{/if}}
     </div>
 
@@ -96,9 +100,20 @@
         {{/if}}
     </div>
 </section>
+{{else}}
+<section class="card card-body text-center py-5">
+    <h2 class="h5 mb-2">No confirmed stops for {{day}}</h2>
+    <p class="text-muted mb-3">Confirm an activity on this day in the itinerary to see pins and routing here.</p>
+    <div>
+        <a href="/trips/{{trip.id}}/itinerary" class="btn btn-primary btn-sm">Open Itinerary</a>
+    </div>
+</section>
+{{/if}}
 </div>
 
 {{#if mapsKey}}
-    <script src="/public/js/map.js"></script>
-    <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;loading=async&amp;v=weekly&amp;callback=initTripMap" async></script>
+    {{#if stops.length}}
+        <script src="/public/js/map.js"></script>
+        <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;loading=async&amp;v=weekly&amp;callback=initTripMap" async></script>
+    {{/if}}
 {{/if}}

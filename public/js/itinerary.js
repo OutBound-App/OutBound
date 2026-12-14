@@ -59,9 +59,13 @@ function mountCalendar(config) {
             title: ev.title,
             start: ev.start,
             end: ev.end,
-            classNames: ev.id === selectedId ? ["fc-selected-event"] : [],
             extendedProps: { locationName: ev.locationName || "" }
         })),
+        eventDidMount(info) {
+            if (info.event.id === selectedId) {
+                info.el.classList.add("fc-selected-event");
+            }
+        },
         eventContent(arg) {
             const wrap = document.createElement("div");
             const title = document.createElement("div");

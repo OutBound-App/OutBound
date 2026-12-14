@@ -84,6 +84,13 @@
                         <input type="text" id="editTitle" class="form-control" maxlength="100" required />
                     </div>
 
+                    {{#if mapsKey}}
+                        <div class="mb-3">
+                            <span class="form-label d-block">Search place (Google Maps)</span>
+                            <div id="editPlacePicker"></div>
+                        </div>
+                    {{/if}}
+
                     <div class="row g-2 mb-3">
                         <div class="col-sm-6">
                             <label for="editStartLocal" class="form-label">Start time</label>
@@ -203,3 +210,7 @@
 <script src="https://cdn.jsdelivr.net/npm/luxon@3.5.0/build/global/luxon.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script src="/public/js/itinerary.js"></script>
+{{#if mapsKey}}
+    <script src="/public/js/location_picker.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;loading=async&amp;libraries=places&amp;callback=initLocationPicker" async></script>
+{{/if}}

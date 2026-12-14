@@ -48,8 +48,11 @@ function drawStraightFallback(map, stops, Polyline, activeLines) {
 }
 
 async function drawChainedRoute(map, stops, travelMode, libs, activeLines) {
-    if (stops.length < 2) return;
     clearPolylines(activeLines);
+    if (stops.length < 2) {
+        setMapStatus(stops.length === 1 ? "Select at least 2 stops to draw a route." : "No stops selected for routing.");
+        return;
+    }
     setMapStatus("Calculating route...");
 
     const { Route, Polyline } = libs;
@@ -153,11 +156,22 @@ window.initTripMap = async function () {
 
         const activeLines = [];
         const modeSelect = document.getElementById("mapTravelMode");
+        const stopToggles = document.querySelectorAll(".route-stop-toggle");
+
+        const selectedStops = () => {
+            if (!stopToggles.length) return stops;
+            return stops.filter((_, idx) => {
+                const toggle = document.querySelector(`.route-stop-toggle[data-stop-index="${idx}"]`);
+                return !toggle || toggle.checked;
+            });
+        };
+
         const redraw = () =>
-            drawChainedRoute(map, stops, modeSelect?.value || "DRIVING", { Route, Polyline }, activeLines);
+            drawChainedRoute(map, selectedStops(), modeSelect?.value || "DRIVING", { Route, Polyline }, activeLines);
 
         await redraw();
         modeSelect?.addEventListener("change", redraw);
+        stopToggles.forEach((toggle) => toggle.addEventListener("change", redraw));
     } catch {
         setMapStatus("Unable to load Google Maps. Use the ordered stop list and external links.");
     }
