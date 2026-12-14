@@ -492,10 +492,17 @@ export function validateSeedData(data) {
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args.some((arg) => arg !== '--check')) throw new Error('Usage: node seed.js [--check]');
+  if (args.some((arg) => arg !== '--check' && arg !== '--reset')) {
+    throw new Error('Usage: node seed.js [--check | --reset]');
+  }
+  const hasCheck = args.includes('--check');
+  const shouldReset = args.includes('--reset');
+  if (hasCheck && shouldReset) {
+    throw new Error('Cannot combine --check and --reset.');
+  }
   const data = await createSeedData();
   validateSeedData(data);
-  if (args.includes('--check')) {
+  if (hasCheck) {
     console.log('Seed data checks passed. No database connection or writes.');
     return;
   }
@@ -504,6 +511,10 @@ async function main() {
 
   try {
     const db = await dbConnection();
+    if (shouldReset) {
+      await db.dropDatabase();
+      console.log('Dropped database: ' + db.databaseName);
+    }
     // Delay this import: the current collection module also opens connections at import time.
     const collections = await import('./config/mongoCollections.js');
     const userCollection = await collections.users();
@@ -548,7 +559,11 @@ async function main() {
     }
     console.log('Test accounts: ' + data.users.map((user) => user.email).join(', '));
     console.log('Password for newly inserted accounts: ' + testPassword);
-    console.log('Done. Existing documents and sessions were preserved.');
+    console.log(
+      shouldReset
+        ? 'Done. Database was reset and seeded.'
+        : 'Done. Existing documents and sessions were preserved.',
+    );
   } finally {
     if (client) await closeConnection();
   }
