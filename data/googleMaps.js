@@ -66,7 +66,7 @@ export function validateLocationInput(location) {
 }
 
 function stopQueryParam(stop) {
-  if (typeof stop.lat === 'number' && typeof stop.lng === 'number') {
+  if (Number.isFinite(stop.lat) && Number.isFinite(stop.lng)) {
     return `${stop.lat},${stop.lng}`;
   }
   const coords = stop.coordinates?.coordinates;

@@ -281,8 +281,16 @@ router
         return res.json({ data: await events.withdrawRemoveVote(t, req.session.user._id, e, expectedStatus) });
     });
 
+function cleanScheduleQuery(query = {}) {
+    const filters = {};
+    if (query.day) filters.day = query.day;
+    if (query.category) filters.category = query.category;
+    if (query.creatorId) filters.creatorId = query.creatorId;
+    return filters;
+}
+
 router.route("/trips/:t/itinerary").get(needUser, async (req, res) => {
-    const data = await events.listItinerary(req.params.t, req.session.user._id, req.query);
+    const data = await events.listItinerary(req.params.t, req.session.user._id, cleanScheduleQuery(req.query));
     return res.json({ data });
 });
 
@@ -303,7 +311,7 @@ router
     });
 
 router.route("/trips/:t/map").get(needUser, async (req, res) => {
-    const data = await events.listMap(req.params.t, req.session.user._id, req.query);
+    const data = await events.listMap(req.params.t, req.session.user._id, cleanScheduleQuery(req.query));
     return res.json({ data });
 });
 

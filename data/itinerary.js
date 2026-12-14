@@ -4,6 +4,7 @@ import { overlapIds } from './eventRules.js';
 import { eventDetail, findEvent, listEvents, scheduleFilter } from './eventView.js';
 import { googleMapLinks } from './googleMaps.js';
 import { validateConfirmedPatch } from './itineraryValidation.js';
+import { buildTripDays, getTripEndExclusive, formatItineraryEvent } from './itineraryView.js';
 import { writeLog } from './logs.js';
 import { readTrip, requireHost, withTripMutation } from './trips.js';
 
@@ -53,7 +54,8 @@ export async function listMap(tripId, actorId, filters = {}) {
 
   const stops = found.map((event, index) => {
     const location = event.location ?? {};
-    const coords = location.coordinates?.coordinates ?? [0, 0];
+    const coords = location.coordinates?.coordinates;
+    const hasCoords = Array.isArray(coords) && coords.length === 2;
     const links = googleMapLinks(location);
 
     return {
@@ -64,8 +66,8 @@ export async function listMap(tripId, actorId, filters = {}) {
       endTime: event.endTime.toISOString(),
       startTimeZone: event.startTimeZone,
       endTimeZone: event.endTimeZone,
-      lat: coords[1],
-      lng: coords[0],
+      lat: hasCoords ? coords[1] : null,
+      lng: hasCoords ? coords[0] : null,
       address: location.address ?? '',
       placeId: location.placeId ?? '',
       googleUrl: links?.googleUrl ?? null
@@ -76,6 +78,56 @@ export async function listMap(tripId, actorId, filters = {}) {
     day: filters.day,
     timeZone: trip.timeZone,
     stops
+  };
+}
+
+/**
+ * Return formatted confirmed itinerary data for page rendering.
+ */
+export async function getItineraryPageData(tripId, actorId, trip, filters = {}) {
+  const { items } = await listItinerary(tripId, actorId, filters);
+  const tripDays = buildTripDays(trip);
+  const dayOptions = tripDays.map((date, idx) => ({ date, label: `Day ${idx + 1} (${date})` }));
+
+  const memberMap = new Map();
+  for (const m of trip.members ?? []) {
+    if (m.status === 'accepted') {
+      memberMap.set(String(m.userId), { userId: String(m.userId), username: m.username });
+    }
+  }
+  for (const item of items) {
+    const cid = String(item.creatorId);
+    if (!memberMap.has(cid)) {
+      memberMap.set(cid, { userId: cid, username: item.creator?.username || 'Deleted user' });
+    }
+  }
+  const acceptedMembers = [...memberMap.values()];
+
+  const formattedItems = items.map(item => ({
+    ...formatItineraryEvent(item, trip.timeZone),
+    googleUrl: googleMapLinks(item.location)?.googleUrl ?? null
+  }));
+
+  const calendarEvents = formattedItems.map(item => ({
+    id: item.id,
+    title: item.title,
+    start: item.tripLocalStart,
+    end: item.tripLocalEnd,
+    locationName: item.location?.name || ''
+  }));
+
+  return {
+    dayOptions,
+    acceptedMembers,
+    items: formattedItems,
+    calendarConfig: {
+      tripId: trip.id,
+      startDate: trip.displayStartDate,
+      endExclusive: getTripEndExclusive(trip),
+      dayCount: tripDays.length,
+      selectedDay: filters.day || '',
+      events: calendarEvents
+    }
   };
 }
 

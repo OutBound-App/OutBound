@@ -6,7 +6,14 @@ export { getEvent, listEvents, eventView, eventDetail, findEvent, scheduleFilter
 export { castAddVote, withdrawAddVote, castRemoveVote, withdrawRemoveVote, reconcileRounds } from './votes.js';
 export { listComments, addComment, deleteComment } from './comments.js';
 export { voteFields, votingSummary, overlapIds } from './eventRules.js';
-export { listItinerary, listMap, editConfirmedEvent, removeConfirmedEvent } from './itinerary.js';
+export {
+  listItinerary,
+  listMap,
+  editConfirmedEvent,
+  removeConfirmedEvent,
+  getItineraryPageData
+} from './itinerary.js';
+export { buildTripDays } from './itineraryView.js';
 export { validateLocationInput, googleMapLinks, googleDirectionsLinks } from './googleMaps.js';
 
 /** Create a proposed activity; return EventDetail. */
