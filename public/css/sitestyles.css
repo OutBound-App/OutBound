@@ -21,6 +21,13 @@ need to design overall color scheme*/
   border: 1px solid #dee2e6;
 }
 
+.trip-edit-map {
+  width: 100%;
+  height: 220px;
+  border-radius: 0.375rem;
+  border: 1px solid #dee2e6;
+}
+
 .trip-stop-card {
   border-left: 3px solid #0d6efd;
 }
