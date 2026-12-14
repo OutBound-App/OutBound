@@ -24,10 +24,10 @@ function forDisplay(event) {
     mapUrl: point
       ? `https://www.google.com/maps/search/?api=1&query=${point[1]},${point[0]}`
       : null,
-    comments: event.comments?.map(comment => ({
+    comments: event.comments?.map((comment) => ({
       ...comment,
-      timeLabel: formatEndpointTime(comment.createdAt, event.startTimeZone)
-    }))
+      timeLabel: formatEndpointTime(comment.createdAt, event.startTimeZone),
+    })),
   };
 }
 
@@ -53,7 +53,7 @@ router.route('/trips/:t/proposals').get(requireAuthentication, async (req, res) 
     ...tripDetail,
     title: `${tripDetail.trip.title} - Proposals`,
     items: items.map(forDisplay),
-    isHistory: stage === 'unconfirmed'
+    isHistory: stage === 'unconfirmed',
   });
 });
 
@@ -70,7 +70,7 @@ router.route('/trips/:t/events/:e').get(requireAuthentication, async (req, res) 
   return res.render('event', {
     ...tripDetail,
     title: event.title,
-    event: forDisplay(event)
+    event: forDisplay(event),
   });
 });
 
@@ -88,7 +88,9 @@ router.route('/trips/:t/itinerary').get(requireAuthentication, async (req, res) 
 
   const pageData = await events.getItineraryPageData(req.params.t, actorId, trip, queryFilters);
 
-  const mapParams = new URLSearchParams({ day: queryFilters.day || trip.displayStartDate });
+  const mapParams = new URLSearchParams({
+    day: queryFilters.day || trip.displayStartDate,
+  });
   if (queryFilters.category) mapParams.set('category', queryFilters.category);
   if (queryFilters.creatorId) mapParams.set('creatorId', queryFilters.creatorId);
 
@@ -106,8 +108,8 @@ router.route('/trips/:t/itinerary').get(requireAuthentication, async (req, res) 
     filters: {
       day: queryFilters.day || '',
       category: queryFilters.category || '',
-      creatorId: queryFilters.creatorId || ''
-    }
+      creatorId: queryFilters.creatorId || '',
+    },
   });
 });
 
@@ -129,10 +131,10 @@ router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
   const formatStopTime = (iso, zone) =>
     DateTime.fromISO(iso, { zone }).setLocale('en-US').toFormat('h:mm a ZZZZ');
 
-  const stops = mapData.stops.map(stop => ({
+  const stops = mapData.stops.map((stop) => ({
     ...stop,
     startLabel: formatStopTime(stop.startTime, stop.startTimeZone),
-    endLabel: formatStopTime(stop.endTime, stop.endTimeZone)
+    endLabel: formatStopTime(stop.endTime, stop.endTimeZone),
   }));
 
   const directionsLinks = events.googleDirectionsLinks(stops);
@@ -152,8 +154,8 @@ router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
     filters: {
       day: mapData.day,
       category: req.query.category || '',
-      creatorId: req.query.creatorId || ''
-    }
+      creatorId: req.query.creatorId || '',
+    },
   });
 });
 

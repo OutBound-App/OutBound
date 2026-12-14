@@ -1,4 +1,4 @@
-import {dbConnection} from './mongoConnection.js';
+import { dbConnection } from './mongoConnection.js';
 
 const getCollectionFn = (collection) => {
   let _col = undefined;
@@ -23,6 +23,3 @@ export const getUsersCollection = await users();
 export const getTripsCollection = await trips();
 export const getEventsCollection = await events();
 export const getLogsCollection = await logs();
-
-
-

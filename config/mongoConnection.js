@@ -1,5 +1,5 @@
-import {MongoClient} from 'mongodb';
-import {mongoConfig} from './settings.js';
+import { MongoClient } from 'mongodb';
+import { mongoConfig } from './settings.js';
 
 let _connection = undefined;
 let _db = undefined;
@@ -17,6 +17,4 @@ const closeConnection = async () => {
 };
 
 // Reuse this client for transactions after awaiting dbConnection().
-export {dbConnection, closeConnection, _connection as client};
-
-
+export { dbConnection, closeConnection, _connection as client };

@@ -61,7 +61,7 @@ export function validateLocationInput(location) {
     name,
     address,
     placeId,
-    coordinates: { type: 'Point', coordinates: [lng, lat] }
+    coordinates: { type: 'Point', coordinates: [lng, lat] },
   };
 }
 
@@ -90,7 +90,9 @@ export function googleMapLinks(location) {
   if (query) params.set('query', query);
   if (placeId) params.set('query_place_id', placeId);
 
-  return { googleUrl: `https://www.google.com/maps/search/?${params.toString()}` };
+  return {
+    googleUrl: `https://www.google.com/maps/search/?${params.toString()}`,
+  };
 }
 
 /**
@@ -116,18 +118,20 @@ export function googleDirectionsLinks(stops = []) {
     const params = new URLSearchParams({
       api: '1',
       origin: stopQueryParam(origin),
-      destination: stopQueryParam(destination)
+      destination: stopQueryParam(destination),
     });
     if (origin.placeId) params.set('origin_place_id', origin.placeId);
     if (destination.placeId) params.set('destination_place_id', destination.placeId);
 
     if (waypoints.length > 0) {
       params.set('waypoints', waypoints.map(stopQueryParam).join('|'));
-      const wpIds = waypoints.map(w => w.placeId || '');
+      const wpIds = waypoints.map((w) => w.placeId || '');
       if (wpIds.some(Boolean)) params.set('waypoint_place_ids', wpIds.join('|'));
     }
 
-    links.push({ googleUrl: `https://www.google.com/maps/dir/?${params.toString()}` });
+    links.push({
+      googleUrl: `https://www.google.com/maps/dir/?${params.toString()}`,
+    });
   }
 
   return links;

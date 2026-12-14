@@ -2,8 +2,21 @@
 // TODO: Run all event writes in withTripMutation; reuse {db,session,trip,actorId}.
 
 // Reading, voting and comments are in their own files. Import them from here as before.
-export { getEvent, listEvents, eventView, eventDetail, findEvent, scheduleFilter } from './eventView.js';
-export { castAddVote, withdrawAddVote, castRemoveVote, withdrawRemoveVote, reconcileRounds } from './votes.js';
+export {
+  getEvent,
+  listEvents,
+  eventView,
+  eventDetail,
+  findEvent,
+  scheduleFilter,
+} from './eventView.js';
+export {
+  castAddVote,
+  withdrawAddVote,
+  castRemoveVote,
+  withdrawRemoveVote,
+  reconcileRounds,
+} from './votes.js';
 export { listComments, addComment, deleteComment } from './comments.js';
 export { voteFields, votingSummary, overlapIds } from './eventRules.js';
 export {
@@ -11,7 +24,7 @@ export {
   listMap,
   editConfirmedEvent,
   removeConfirmedEvent,
-  getItineraryPageData
+  getItineraryPageData,
 } from './itinerary.js';
 export { buildTripDays } from './itineraryView.js';
 export { validateLocationInput, googleMapLinks, googleDirectionsLinks } from './googleMaps.js';
