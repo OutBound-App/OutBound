@@ -591,21 +591,4 @@ function bindComments() {
   });
 }
 
-async function previewLocation(form, tripId) {
-  // TODO: POST location-preview with {link}; fill name/address/placeId/pin and allow manual edits.
-}
-function initializeMap(container, stops) {
-  // TODO: Show numbered Leaflet stops, safe detail links and OpenStreetMap attribution.
-  // TODO: Convert [lng,lat] to [lat,lng]; handle zero/one stop and fit multiple stops.
-}
-function handleTileFailure() {
-  // TODO: Show tile errors while keeping the stop list and Google links.
-}
-function showGoogleMap(container, embedUrl) {
-  // TODO: Show the server-provided Google embed if available; keep external links.
-}
-function bindMapFilters(form, tripId) {
-  // TODO: Keep day/category/creatorId filters between map and itinerary; use the trip zone.
-}
-
 bindOutboundForms();
