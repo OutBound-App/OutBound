@@ -1,0 +1,67 @@
+<article class="card card-body shadow-sm mb-3" data-inspector-card="{{event.id}}" {{#unless visible}}hidden{{/unless}}>
+    {{#if event.categories.length}}
+        <div class="d-flex flex-wrap gap-1 mb-2">
+            {{#each event.categories}}
+                <span class="badge text-bg-secondary">{{this}}</span>
+            {{/each}}
+        </div>
+    {{/if}}
+
+    <h2 class="h5 mb-1">
+        <a href="/trips/{{event.tripId}}/events/{{event.id}}" class="text-decoration-none">{{event.title}}</a>
+    </h2>
+    <p class="small text-muted mb-2">{{event.startLabel}} &ndash; {{event.endLabel}}</p>
+
+    {{#if event.location.name}}
+        <p class="small mb-1">
+            <strong>{{event.location.name}}</strong>
+            {{#if event.location.address}}
+                <br />{{event.location.address}}
+            {{/if}}
+        </p>
+    {{/if}}
+
+    {{#if event.googleUrl}}
+        <a href="{{event.googleUrl}}" target="_blank" rel="noopener noreferrer"
+            class="btn btn-sm btn-outline-secondary align-self-start mb-2">Open in Google Maps</a>
+    {{/if}}
+
+    {{#if event.price}}
+        <p class="small mb-1">Price: {{event.price}}</p>
+    {{/if}}
+    {{#if event.notes}}
+        <p class="small mb-2">{{event.notes}}</p>
+    {{/if}}
+    <p class="small text-muted mb-0">Created by {{event.creator.username}}</p>
+
+    {{> voting event=event}}
+
+    {{#if event.capabilities.canEditConfirmed}}
+        <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
+            <button type="button" class="btn btn-sm btn-outline-primary edit-confirmed-btn"
+                data-bs-toggle="modal" data-bs-target="#editConfirmedModal"
+                data-event-id="{{event.id}}"
+                data-title="{{event.title}}"
+                data-price="{{event.price}}"
+                data-notes="{{event.notes}}"
+                data-start-local="{{event.startLocalValue}}"
+                data-end-local="{{event.endLocalValue}}"
+                data-start-zone="{{event.startTimeZone}}"
+                data-end-zone="{{event.endTimeZone}}"
+                data-categories="{{event.categories}}"
+                data-location-name="{{event.location.name}}"
+                data-location-address="{{event.location.address}}"
+                data-place-id="{{event.location.placeId}}"
+                data-lat="{{event.latValue}}"
+                data-lng="{{event.lngValue}}">
+                Edit
+            </button>
+            <button type="button" class="btn btn-sm btn-danger remove-confirmed-btn"
+                data-bs-toggle="modal" data-bs-target="#removeConfirmedModal"
+                data-event-id="{{event.id}}"
+                data-title="{{event.title}}">
+                Remove
+            </button>
+        </div>
+    {{/if}}
+</article>

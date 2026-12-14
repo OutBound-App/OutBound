@@ -5,6 +5,7 @@ import { DateTime } from 'luxon';
 import { invalidField, validateAllowedFields } from '../helpers.js';
 import { requireAuthentication } from '../middleware.js';
 import { googleMapsKey, googleMapsMapId } from '../config/settings.js';
+import { formatEndpointTime } from '../data/itineraryView.js';
 const router = Router();
 
 /**
@@ -14,21 +15,18 @@ const router = Router();
  *   Each end of the activity is shown in its own time zone.
  */
 function forDisplay(event) {
-  const label = (iso, zone) => DateTime.fromISO(iso, { zone })
-    .setLocale('en-US')
-    .toFormat('ccc, LLL d, yyyy, h:mm a ZZZZ');
   const point = event.location.coordinates?.coordinates;
 
   return {
     ...event,
-    startLabel: label(event.startTime, event.startTimeZone),
-    endLabel: label(event.endTime, event.endTimeZone),
+    startLabel: formatEndpointTime(event.startTime, event.startTimeZone),
+    endLabel: formatEndpointTime(event.endTime, event.endTimeZone),
     mapUrl: point
       ? `https://www.google.com/maps/search/?api=1&query=${point[1]},${point[0]}`
       : null,
     comments: event.comments?.map(comment => ({
       ...comment,
-      timeLabel: label(comment.createdAt, event.startTimeZone)
+      timeLabel: formatEndpointTime(comment.createdAt, event.startTimeZone)
     }))
   };
 }
@@ -76,8 +74,40 @@ router.route('/trips/:t/events/:e').get(requireAuthentication, async (req, res) 
   });
 });
 
-router.route('/trips/:t/itinerary').get(async (req, res, next) => {
-  // TODO: Require sign-in; load the filtered itinerary and group by trip-local day.
+router.route('/trips/:t/itinerary').get(requireAuthentication, async (req, res) => {
+  validateAllowedFields({ ...req.query }, ['day', 'category', 'creatorId']);
+
+  const actorId = req.session.user._id;
+  const tripDetail = await trips.getTrip(req.params.t, actorId);
+  const { trip } = tripDetail;
+
+  const queryFilters = {};
+  if (req.query.day) queryFilters.day = req.query.day;
+  if (req.query.category) queryFilters.category = req.query.category;
+  if (req.query.creatorId) queryFilters.creatorId = req.query.creatorId;
+
+  const pageData = await events.getItineraryPageData(req.params.t, actorId, trip, queryFilters);
+
+  const mapParams = new URLSearchParams({ day: queryFilters.day || trip.displayStartDate });
+  if (queryFilters.category) mapParams.set('category', queryFilters.category);
+  if (queryFilters.creatorId) mapParams.set('creatorId', queryFilters.creatorId);
+
+  return res.render('itinerary', {
+    ...tripDetail,
+    title: `${trip.title} - Itinerary`,
+    activeTab: 'itinerary',
+    useFullCalendar: true,
+    dayOptions: pageData.dayOptions,
+    acceptedMembers: pageData.acceptedMembers,
+    items: pageData.items,
+    calendarJson: JSON.stringify(pageData.calendarConfig),
+    mapLink: `/trips/${trip.id}/map?${mapParams.toString()}`,
+    filters: {
+      day: queryFilters.day || '',
+      category: queryFilters.category || '',
+      creatorId: queryFilters.creatorId || ''
+    }
+  });
 });
 
 router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
@@ -93,14 +123,7 @@ router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
   if (req.query.creatorId) queryFilters.creatorId = req.query.creatorId;
 
   const mapData = await events.listMap(req.params.t, actorId, queryFilters);
-
-  const tripDays = [];
-  let cursor = DateTime.fromISO(trip.displayStartDate, { zone: trip.timeZone });
-  const endCursor = DateTime.fromISO(trip.displayEndDate, { zone: trip.timeZone });
-  while (cursor.isValid && endCursor.isValid && cursor <= endCursor) {
-    tripDays.push(cursor.toISODate());
-    cursor = cursor.plus({ days: 1 });
-  }
+  const tripDays = events.buildTripDays(trip);
 
   const formatStopTime = (iso, zone) =>
     DateTime.fromISO(iso, { zone }).setLocale('en-US').toFormat('h:mm a ZZZZ');
