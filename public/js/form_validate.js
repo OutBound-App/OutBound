@@ -9,7 +9,7 @@ function validateTripForm(form) {
   const textFields = [
     ['title', 'Title', 100],
     ['destination', 'Destination', 200],
-    ['details', 'Details', 2000]
+    ['details', 'Details', 2000],
   ];
   const body = {};
 
@@ -43,10 +43,13 @@ function validateTripForm(form) {
   try {
     if (!body.timeZone || /^[+-]/.test(body.timeZone)) throw new RangeError();
     const formatter = new Intl.DateTimeFormat('en', {
-      timeZone: body.timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+      timeZone: body.timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
     });
     const { year, month, day } = Object.fromEntries(
-      formatter.formatToParts(new Date()).map(({ type, value }) => [type, value])
+      formatter.formatToParts(new Date()).map(({ type, value }) => [type, value]),
     );
     const today = `${year}-${month}-${day}`;
     const keepsPreviousStart = form.dataset.tripId && body.startDate === startDate.defaultValue;
@@ -93,7 +96,7 @@ async function apiRequest(url, options = {}) {
       data: options.body,
       contentType: options.body ? 'application/json' : undefined,
       dataType: 'json',
-      headers: { 'X-CSRF-Token': token, ...options.headers }
+      headers: { 'X-CSRF-Token': token, ...options.headers },
     });
     return payload?.data;
   } catch (xhr) {
@@ -136,7 +139,7 @@ async function saveTrip(form, tripId) {
   return apiRequest(url, {
     method: tripId ? 'PATCH' : 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
   });
 }
 
@@ -146,7 +149,7 @@ function bindNewTripForm() {
   const feedback = document.getElementById('newTripError');
   if (!form || !submitButton || !feedback) return;
 
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submitButton.disabled) return;
 
@@ -159,7 +162,6 @@ function bindNewTripForm() {
       feedback.hidden = false;
     } finally {
       submitButton.disabled = false;
-
     }
   });
 }
@@ -170,7 +172,7 @@ function bindEditTripForm() {
   const feedback = document.getElementById('editTripError');
   if (!form?.dataset.tripId || !submitButton || !feedback) return;
 
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submitButton.disabled) return;
 
@@ -187,7 +189,9 @@ function bindEditTripForm() {
   });
 }
 async function cancelTrip(tripId) {
-  return apiRequest(`/api/trips/${encodeURIComponent(tripId)}/cancel`, { method: 'POST' });
+  return apiRequest(`/api/trips/${encodeURIComponent(tripId)}/cancel`, {
+    method: 'POST',
+  });
 }
 
 function bindCancelTripModal() {
@@ -225,7 +229,7 @@ async function inviteMember(tripId, userId) {
   return apiRequest(`/api/trips/${encodeURIComponent(tripId)}/invitations`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId })
+    body: JSON.stringify({ userId }),
   });
 }
 
@@ -242,7 +246,7 @@ function bindInviteMemberModal() {
 
   modal.addEventListener('shown.bs.modal', () => query.focus());
 
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (fieldset.disabled) return;
 
@@ -278,7 +282,7 @@ function bindInviteMemberModal() {
     }
   });
 
-  results.addEventListener('click', async event => {
+  results.addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-user-id]');
     if (!button || fieldset.disabled) return;
 
@@ -299,7 +303,7 @@ async function respondToInvitation(tripId, decision) {
   return apiRequest(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ decision })
+    body: JSON.stringify({ decision }),
   });
 }
 
@@ -308,7 +312,7 @@ function bindAcceptInvitationButtons() {
   const errorMessage = document.getElementById('error');
   if (!buttons) return;
 
-  buttons.forEach(button => {
+  buttons.forEach((button) => {
     button.addEventListener('click', async () => {
       const tripId = button.dataset.tripId;
       if (!tripId) return;
@@ -328,75 +332,74 @@ function bindAcceptInvitationButtons() {
 }
 
 function bindRejectInvitationModal() {
-      const modal = document.getElementById('rejectInvitationModal');
-      if (!modal) return;
+  const modal = document.getElementById('rejectInvitationModal');
+  if (!modal) return;
 
-      const tripName = document.getElementById('rejectTripName');
-      const errorMessage = document.getElementById('rejectInvitationError');
-      const confirmButton = document.getElementById('confirmRejectInvitation');
-      let tripId;
+  const tripName = document.getElementById('rejectTripName');
+  const errorMessage = document.getElementById('rejectInvitationError');
+  const confirmButton = document.getElementById('confirmRejectInvitation');
+  let tripId;
 
-      modal.addEventListener('show.bs.modal', event => {
-        const invitation = event.relatedTarget?.dataset;
-        tripId = invitation?.tripId;
-        tripName.textContent = invitation?.tripTitle ?? 'this trip';
-        errorMessage.hidden = true;
-      });
+  modal.addEventListener('show.bs.modal', (event) => {
+    const invitation = event.relatedTarget?.dataset;
+    tripId = invitation?.tripId;
+    tripName.textContent = invitation?.tripTitle ?? 'this trip';
+    errorMessage.hidden = true;
+  });
 
-      confirmButton.addEventListener('click', async () => {
-        if (!tripId) return;
-        confirmButton.disabled = true;
-        errorMessage.hidden = true;
+  confirmButton.addEventListener('click', async () => {
+    if (!tripId) return;
+    confirmButton.disabled = true;
+    errorMessage.hidden = true;
 
-        try {
-          await respondToInvitation(tripId, 'rejected');
-          window.location.reload();
-        } catch (error) {
-          errorMessage.textContent = error.message;
-          errorMessage.hidden = false;
-          confirmButton.disabled = false;
-        }
-      });
-
+    try {
+      await respondToInvitation(tripId, 'rejected');
+      window.location.reload();
+    } catch (error) {
+      errorMessage.textContent = error.message;
+      errorMessage.hidden = false;
+      confirmButton.disabled = false;
     }
+  });
+}
 
 async function removeMember(tripId, userId) {
-      // DELETE /api/trips/:t/members/:u; go to Trips after leaving, otherwise refresh.
-      const url = `/api/trips/${encodeURIComponent(tripId)}/members/${encodeURIComponent(userId)}`;
-      return apiRequest(url, { method: 'DELETE' });
-    }
+  // DELETE /api/trips/:t/members/:u; go to Trips after leaving, otherwise refresh.
+  const url = `/api/trips/${encodeURIComponent(tripId)}/members/${encodeURIComponent(userId)}`;
+  return apiRequest(url, { method: 'DELETE' });
+}
 
 function bindRemoveMemberModal() {
-      const modal = document.getElementById('removeMemberModal');
-      if (!modal) return;
+  const modal = document.getElementById('removeMemberModal');
+  if (!modal) return;
 
-      const name = document.getElementById('removeMemberName');
-      const errorMessage = document.getElementById('removeMemberError');
-      const confirmButton = document.getElementById('confirmRemoveMember');
-      let userId;
+  const name = document.getElementById('removeMemberName');
+  const errorMessage = document.getElementById('removeMemberError');
+  const confirmButton = document.getElementById('confirmRemoveMember');
+  let userId;
 
-      modal.addEventListener('show.bs.modal', event => {
-        const member = event.relatedTarget?.dataset;
-        userId = member?.memberId;
-        name.textContent = member?.memberUsername ?? 'this member';
-        errorMessage.hidden = true;
-      });
+  modal.addEventListener('show.bs.modal', (event) => {
+    const member = event.relatedTarget?.dataset;
+    userId = member?.memberId;
+    name.textContent = member?.memberUsername ?? 'this member';
+    errorMessage.hidden = true;
+  });
 
-      confirmButton.addEventListener('click', async () => {
-        if (!userId) return;
-        confirmButton.disabled = true;
-        errorMessage.hidden = true;
+  confirmButton.addEventListener('click', async () => {
+    if (!userId) return;
+    confirmButton.disabled = true;
+    errorMessage.hidden = true;
 
-        try {
-          await removeMember(modal.dataset.tripId, userId);
-          window.location.href = '/trips';
-        } catch (error) {
-          errorMessage.textContent = error.message;
-          errorMessage.hidden = false;
-          confirmButton.disabled = false;
-        }
-      });
+    try {
+      await removeMember(modal.dataset.tripId, userId);
+      window.location.href = '/trips';
+    } catch (error) {
+      errorMessage.textContent = error.message;
+      errorMessage.hidden = false;
+      confirmButton.disabled = false;
     }
+  });
+}
 
 function bindLeaveTripModal() {
   const modal = document.getElementById('leaveTripModal');
@@ -427,12 +430,12 @@ function bindLeaveTripModal() {
 }
 
 function activityInput(form) {
-      // TODO: Use Luxon for separate start/end zones; reject invalid/ambiguous DST times and send offset ISO.
-      // TODO: Build name/address/placeId and GeoJSON Point [lng,lat].
-    }
+  // TODO: Use Luxon for separate start/end zones; reject invalid/ambiguous DST times and send offset ISO.
+  // TODO: Build name/address/placeId and GeoJSON Point [lng,lat].
+}
 async function saveActivity(form, tripId, eventId, status) {
-      // TODO: Validate; POST events to create, PATCH events/:e for proposals or itinerary/:e for confirmed edits.
-    }
+  // TODO: Validate; POST events to create, PATCH events/:e for proposals or itinerary/:e for confirmed edits.
+}
 /**
  * @author tianyi
  * @date 2026-12-12 09:50
@@ -442,7 +445,7 @@ async function vote(tripId, eventId, phase, choice, expectedStatus) {
   return apiRequest(voteUrl(tripId, eventId, phase), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ choice, expectedStatus })
+    body: JSON.stringify({ choice, expectedStatus }),
   });
 }
 
@@ -455,7 +458,7 @@ async function withdrawVote(tripId, eventId, phase, expectedStatus) {
   return apiRequest(voteUrl(tripId, eventId, phase), {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expectedStatus })
+    body: JSON.stringify({ expectedStatus }),
   });
 }
 
@@ -484,7 +487,7 @@ function voteUrl(tripId, eventId, phase) {
  *   buttons come straight from the server.
  */
 function bindVoteButtons() {
-  document.addEventListener('click', async event => {
+  document.addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-vote], button[data-withdraw]');
     if (!button || button.disabled) return;
 
@@ -495,7 +498,9 @@ function bindVoteButtons() {
     const feedback = box.querySelector('[data-vote-error]');
     const buttons = box.querySelectorAll('button');
 
-    buttons.forEach(item => { item.disabled = true; });
+    buttons.forEach((item) => {
+      item.disabled = true;
+    });
     feedback.hidden = true;
     try {
       if (withdraw) await withdrawVote(tripId, eventId, withdraw, status);
@@ -504,14 +509,16 @@ function bindVoteButtons() {
     } catch (error) {
       feedback.textContent = error.message;
       feedback.hidden = false;
-      buttons.forEach(item => { item.disabled = false; });
+      buttons.forEach((item) => {
+        item.disabled = false;
+      });
     }
   });
 }
 
 async function removeConfirmedActivity(tripId, eventId) {
-      // TODO: Host DELETE itinerary/:e, then open itinerary. Keep event history.
-    }
+  // TODO: Host DELETE itinerary/:e, then open itinerary. Keep event history.
+}
 /**
  * @author tianyi
  * @date 2026-12-12 09:50
@@ -524,7 +531,7 @@ async function postComment(form, tripId, eventId) {
   return apiRequest(`${eventUrl(tripId, eventId)}/comments`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
   });
 }
 
@@ -534,8 +541,9 @@ async function postComment(form, tripId, eventId) {
  * @description Delete one of your comments.
  */
 async function deleteComment(tripId, eventId, commentId) {
-  return apiRequest(`${eventUrl(tripId, eventId)}/comments/${encodeURIComponent(commentId)}`,
-    { method: 'DELETE' });
+  return apiRequest(`${eventUrl(tripId, eventId)}/comments/${encodeURIComponent(commentId)}`, {
+    method: 'DELETE',
+  });
 }
 
 /**
@@ -545,7 +553,7 @@ async function deleteComment(tripId, eventId, commentId) {
  */
 function bindComments() {
   const form = document.getElementById('commentForm');
-  form?.addEventListener('submit', async event => {
+  form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = form.querySelector('button[type="submit"]');
     const feedback = form.querySelector('[data-comment-error]');
@@ -554,7 +562,8 @@ function bindComments() {
     button.disabled = true;
     feedback.hidden = true;
     try {
-      if (await postComment(form, form.dataset.tripId, form.dataset.eventId)) window.location.reload();
+      if (await postComment(form, form.dataset.tripId, form.dataset.eventId))
+        window.location.reload();
     } catch (error) {
       feedback.textContent = error.message;
       feedback.hidden = false;
@@ -563,7 +572,7 @@ function bindComments() {
     }
   });
 
-  document.querySelectorAll('[data-delete-comment]').forEach(button => {
+  document.querySelectorAll('[data-delete-comment]').forEach((button) => {
     button.addEventListener('click', async () => {
       const { tripId, eventId, deleteComment: commentId } = button.dataset;
       const feedback = document.getElementById('commentListError');
@@ -583,20 +592,20 @@ function bindComments() {
 }
 
 async function previewLocation(form, tripId) {
-      // TODO: POST location-preview with {link}; fill name/address/placeId/pin and allow manual edits.
-    }
+  // TODO: POST location-preview with {link}; fill name/address/placeId/pin and allow manual edits.
+}
 function initializeMap(container, stops) {
-      // TODO: Show numbered Leaflet stops, safe detail links and OpenStreetMap attribution.
-      // TODO: Convert [lng,lat] to [lat,lng]; handle zero/one stop and fit multiple stops.
-    }
+  // TODO: Show numbered Leaflet stops, safe detail links and OpenStreetMap attribution.
+  // TODO: Convert [lng,lat] to [lat,lng]; handle zero/one stop and fit multiple stops.
+}
 function handleTileFailure() {
-      // TODO: Show tile errors while keeping the stop list and Google links.
-    }
+  // TODO: Show tile errors while keeping the stop list and Google links.
+}
 function showGoogleMap(container, embedUrl) {
-      // TODO: Show the server-provided Google embed if available; keep external links.
-    }
+  // TODO: Show the server-provided Google embed if available; keep external links.
+}
 function bindMapFilters(form, tripId) {
-      // TODO: Keep day/category/creatorId filters between map and itinerary; use the trip zone.
-    }
+  // TODO: Keep day/category/creatorId filters between map and itinerary; use the trip zone.
+}
 
 bindOutboundForms();

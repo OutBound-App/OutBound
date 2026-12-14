@@ -17,9 +17,14 @@ export async function listComments(tripId, actorId, eventId) {
   const context = { db: await dbConnection(), trip };
   const event = await findEvent(context, eventId);
   const comments = sortComments(event.comments);
-  const profiles = await publicProfiles(comments.map(c => c.authorId), context);
+  const profiles = await publicProfiles(
+    comments.map((c) => c.authorId),
+    context,
+  );
 
-  return { items: comments.map(comment => commentView(comment, profiles, trip, actorId)) };
+  return {
+    items: comments.map((comment) => commentView(comment, profiles, trip, actorId)),
+  };
 }
 
 /**
@@ -31,7 +36,7 @@ export async function addComment(tripId, actorId, eventId, body) {
   validateAllowedFields(body, ['comment']);
   const text = validateTextField(body, 'comment', 1000);
 
-  return withTripMutation(tripId, actorId, async context => {
+  return withTripMutation(tripId, actorId, async (context) => {
     const { db, trip } = context;
     const event = await findEvent(context, eventId);
     if (event.status !== 'proposed' && event.status !== 'confirmed') {
@@ -41,11 +46,14 @@ export async function addComment(tripId, actorId, eventId, body) {
       _id: new ObjectId(),
       authorId: parseObjectId(context.actorId, 'actorId'),
       comment: text,
-      createdAt: new Date()
+      createdAt: new Date(),
     };
     await db.collection('events').updateOne(
       { _id: event._id },
-      { $push: { comments: comment }, $set: { updatedAt: comment.createdAt } }
+      {
+        $push: { comments: comment },
+        $set: { updatedAt: comment.createdAt },
+      },
     );
     await writeLog(context, 'comment.added', 'comment', comment._id, 'Comment added.');
 
@@ -62,18 +70,20 @@ export async function addComment(tripId, actorId, eventId, body) {
 export async function deleteComment(tripId, actorId, eventId, commentId) {
   const id = parseObjectId(commentId, 'commentId');
 
-  await withTripMutation(tripId, actorId, async context => {
+  await withTripMutation(tripId, actorId, async (context) => {
     const { db } = context;
     const event = await findEvent(context, eventId);
-    const comment = (event.comments ?? []).find(item => item._id.equals(id));
+    const comment = (event.comments ?? []).find((item) => item._id.equals(id));
     if (!comment) fail(404, 'NOT_FOUND', 'Comment not found.');
     if (String(comment.authorId) !== context.actorId) {
       fail(403, 'FORBIDDEN', 'You can only delete your own comments.');
     }
-    await db.collection('events').updateOne(
-      { _id: event._id },
-      { $pull: { comments: { _id: id } }, $set: { updatedAt: new Date() } }
-    );
+    await db
+      .collection('events')
+      .updateOne(
+        { _id: event._id },
+        { $pull: { comments: { _id: id } }, $set: { updatedAt: new Date() } },
+      );
     await writeLog(context, 'comment.deleted', 'comment', id, 'Comment deleted.');
   });
 }

@@ -1,16 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  buildTripDays,
-  formatItineraryEvent,
-  getTripEndExclusive
-} from '../data/itineraryView.js';
+import { buildTripDays, formatItineraryEvent, getTripEndExclusive } from '../data/itineraryView.js';
 
 test('buildTripDays and getTripEndExclusive enumerate local dates cleanly', () => {
   const chicagoTrip = {
     displayStartDate: '2027-06-10',
     displayEndDate: '2027-06-12',
-    timeZone: 'America/Chicago'
+    timeZone: 'America/Chicago',
   };
 
   assert.deepEqual(buildTripDays(chicagoTrip), ['2027-06-10', '2027-06-11', '2027-06-12']);
@@ -26,7 +22,9 @@ test('formatItineraryEvent keeps endpoint zones for labels and converts to trip 
     endTime: '2027-06-10T15:30:00.000Z',
     startTimeZone: 'America/New_York',
     endTimeZone: 'America/Chicago',
-    location: { coordinates: { type: 'Point', coordinates: [-87.9073, 41.9742] } }
+    location: {
+      coordinates: { type: 'Point', coordinates: [-87.9073, 41.9742] },
+    },
   };
 
   const formatted = formatItineraryEvent(flight, 'America/Chicago');

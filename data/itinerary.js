@@ -70,14 +70,14 @@ export async function listMap(tripId, actorId, filters = {}) {
       lng: hasCoords ? coords[0] : null,
       address: location.address ?? '',
       placeId: location.placeId ?? '',
-      googleUrl: links?.googleUrl ?? null
+      googleUrl: links?.googleUrl ?? null,
     };
   });
 
   return {
     day: filters.day,
     timeZone: trip.timeZone,
-    stops
+    stops,
   };
 }
 
@@ -87,33 +87,42 @@ export async function listMap(tripId, actorId, filters = {}) {
 export async function getItineraryPageData(tripId, actorId, trip, filters = {}) {
   const { items } = await listItinerary(tripId, actorId, filters);
   const tripDays = buildTripDays(trip);
-  const dayOptions = tripDays.map((date, idx) => ({ date, label: `Day ${idx + 1} (${date})` }));
+  const dayOptions = tripDays.map((date, idx) => ({
+    date,
+    label: `Day ${idx + 1} (${date})`,
+  }));
 
   const memberMap = new Map();
   for (const m of trip.members ?? []) {
     if (m.status === 'accepted') {
-      memberMap.set(String(m.userId), { userId: String(m.userId), username: m.username });
+      memberMap.set(String(m.userId), {
+        userId: String(m.userId),
+        username: m.username,
+      });
     }
   }
   for (const item of items) {
     const cid = String(item.creatorId);
     if (!memberMap.has(cid)) {
-      memberMap.set(cid, { userId: cid, username: item.creator?.username || 'Deleted user' });
+      memberMap.set(cid, {
+        userId: cid,
+        username: item.creator?.username || 'Deleted user',
+      });
     }
   }
   const acceptedMembers = [...memberMap.values()];
 
-  const formattedItems = items.map(item => ({
+  const formattedItems = items.map((item) => ({
     ...formatItineraryEvent(item, trip.timeZone),
-    googleUrl: googleMapLinks(item.location)?.googleUrl ?? null
+    googleUrl: googleMapLinks(item.location)?.googleUrl ?? null,
   }));
 
-  const calendarEvents = formattedItems.map(item => ({
+  const calendarEvents = formattedItems.map((item) => ({
     id: item.id,
     title: item.title,
     start: item.tripLocalStart,
     end: item.tripLocalEnd,
-    locationName: item.location?.name || ''
+    locationName: item.location?.name || '',
   }));
 
   return {
@@ -126,8 +135,8 @@ export async function getItineraryPageData(tripId, actorId, trip, filters = {}) 
       endExclusive: getTripEndExclusive(trip),
       dayCount: tripDays.length,
       selectedDay: filters.day || '',
-      events: calendarEvents
-    }
+      events: calendarEvents,
+    },
   };
 }
 
@@ -135,7 +144,7 @@ export async function getItineraryPageData(tripId, actorId, trip, filters = {}) 
  * Host-only edit on a confirmed itinerary activity.
  */
 export async function editConfirmedEvent(tripId, actorId, eventId, body) {
-  return withTripMutation(tripId, actorId, async context => {
+  return withTripMutation(tripId, actorId, async (context) => {
     requireHost(context.trip, actorId);
 
     const existing = await findEvent(context, eventId);
@@ -147,13 +156,17 @@ export async function editConfirmedEvent(tripId, actorId, eventId, body) {
     const eventsCol = context.db.collection('events');
 
     const otherConfirmed = await eventsCol
-      .find({ tripId: context.trip._id, status: 'confirmed', _id: { $ne: existing._id } })
+      .find({
+        tripId: context.trip._id,
+        status: 'confirmed',
+        _id: { $ne: existing._id },
+      })
       .toArray();
 
     const candidate = {
       _id: existing._id,
       startTime: updates.startTime ?? existing.startTime,
-      endTime: updates.endTime ?? existing.endTime
+      endTime: updates.endTime ?? existing.endTime,
     };
 
     if (overlapIds(candidate, otherConfirmed).length > 0) {
@@ -171,16 +184,20 @@ export async function editConfirmedEvent(tripId, actorId, eventId, body) {
 
     if (material && (updates.startTime || updates.endTime)) {
       const proposals = await eventsCol
-        .find({ tripId: context.trip._id, status: 'proposed', needsReschedule: { $ne: true } })
+        .find({
+          tripId: context.trip._id,
+          status: 'proposed',
+          needsReschedule: { $ne: true },
+        })
         .toArray();
       const conflictedIds = proposals
-        .filter(proposal => overlapIds(proposal, [candidate]).length > 0)
-        .map(proposal => proposal._id);
+        .filter((proposal) => overlapIds(proposal, [candidate]).length > 0)
+        .map((proposal) => proposal._id);
 
       if (conflictedIds.length > 0) {
         await eventsCol.updateMany(
           { _id: { $in: conflictedIds } },
-          { $set: { needsReschedule: true, updatedAt: now } }
+          { $set: { needsReschedule: true, updatedAt: now } },
         );
         for (const proposalId of conflictedIds) {
           await writeLog(
@@ -188,14 +205,20 @@ export async function editConfirmedEvent(tripId, actorId, eventId, body) {
             'event.reschedule_required',
             'event',
             proposalId,
-            'Time now clashes with a confirmed activity.'
+            'Time now clashes with a confirmed activity.',
           );
         }
       }
     }
 
     if (material) {
-      await writeLog(context, 'event.edited', 'event', existing._id, 'Host updated confirmed activity.');
+      await writeLog(
+        context,
+        'event.edited',
+        'event',
+        existing._id,
+        'Host updated confirmed activity.',
+      );
     }
 
     return eventDetail(context, eventId);
@@ -206,7 +229,7 @@ export async function editConfirmedEvent(tripId, actorId, eventId, body) {
  * Host-only direct removal of a confirmed itinerary activity.
  */
 export async function removeConfirmedEvent(tripId, actorId, eventId) {
-  return withTripMutation(tripId, actorId, async context => {
+  return withTripMutation(tripId, actorId, async (context) => {
     requireHost(context.trip, actorId);
 
     const existing = await findEvent(context, eventId);
@@ -222,9 +245,9 @@ export async function removeConfirmedEvent(tripId, actorId, eventId) {
           forVotes: [],
           againstVotes: [],
           removeVotes: [],
-          updatedAt: new Date()
-        }
-      }
+          updatedAt: new Date(),
+        },
+      },
     );
 
     await writeLog(
@@ -232,7 +255,7 @@ export async function removeConfirmedEvent(tripId, actorId, eventId) {
       'event.removed_by_host',
       'event',
       existing._id,
-      'Host removed confirmed activity.'
+      'Host removed confirmed activity.',
     );
   });
 }

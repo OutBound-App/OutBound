@@ -6,10 +6,14 @@ import { overlapIds, voteFields, votingSummary } from '../data/eventRules.js';
 const [alice, ben, cara, gone] = [1, 2, 3, 4].map(() => new ObjectId());
 const trip = {
   status: 'active',
-  members: [alice, ben, cara].map(userId => ({ userId, status: 'accepted' }))
+  members: [alice, ben, cara].map((userId) => ({ userId, status: 'accepted' })),
 };
-const at = hour => new Date(Date.UTC(2027, 5, 10, hour));
-const slot = (start, end) => ({ _id: new ObjectId(), startTime: at(start), endTime: at(end) });
+const at = (hour) => new Date(Date.UTC(2027, 5, 10, hour));
+const slot = (start, end) => ({
+  _id: new ObjectId(),
+  startTime: at(start),
+  endTime: at(end),
+});
 
 test('touching activities do not clash, overlapping ones do', () => {
   const lunch = slot(12, 13);
@@ -20,7 +24,11 @@ test('touching activities do not clash, overlapping ones do', () => {
 });
 
 test('votes from former members and double votes are not counted', () => {
-  const event = { status: 'proposed', forVotes: [alice, alice, gone, ben], againstVotes: [ben] };
+  const event = {
+    status: 'proposed',
+    forVotes: [alice, alice, gone, ben],
+    againstVotes: [ben],
+  };
   const summary = votingSummary(event, trip, alice);
   assert.equal(summary.yesCount, 1);
   assert.equal(summary.noCount, 0);
@@ -38,8 +46,13 @@ test('cancelled trips cannot withdraw', () => {
 });
 
 test('removal only accepts yes, and a wrong stage is reported', () => {
-  assert.throws(() => voteFields({ choice: 'no', expectedStatus: 'confirmed' }, 'remove'), { status: 400 });
-  assert.throws(() => voteFields({ choice: 'yes', expectedStatus: 'proposed' }, 'remove'),
-    { code: 'EVENT_STAGE_CHANGED' });
-  assert.deepEqual(voteFields({ expectedStatus: 'proposed' }, 'add', true), { expectedStatus: 'proposed' });
+  assert.throws(() => voteFields({ choice: 'no', expectedStatus: 'confirmed' }, 'remove'), {
+    status: 400,
+  });
+  assert.throws(() => voteFields({ choice: 'yes', expectedStatus: 'proposed' }, 'remove'), {
+    code: 'EVENT_STAGE_CHANGED',
+  });
+  assert.deepEqual(voteFields({ expectedStatus: 'proposed' }, 'add', true), {
+    expectedStatus: 'proposed',
+  });
 });

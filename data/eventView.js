@@ -15,10 +15,9 @@ const statusNames = ['proposed', 'confirmed', 'unconfirmed'];
  * @description Find one activity that really belongs to this trip, or answer 404.
  */
 export async function findEvent({ db, session, trip }, eventId) {
-  const event = await db.collection('events').findOne(
-    { _id: parseObjectId(eventId, 'eventId'), tripId: trip._id },
-    { session }
-  );
+  const event = await db
+    .collection('events')
+    .findOne({ _id: parseObjectId(eventId, 'eventId'), tripId: trip._id }, { session });
   if (!event) fail(404, 'NOT_FOUND', 'Activity not found.');
   return event;
 }
@@ -30,14 +29,19 @@ export async function findEvent({ db, session, trip }, eventId) {
  *   Switch to users.getPublicUsers once the account code has it.
  */
 export async function publicProfiles(userIds, { db, session }) {
-  const ids = [...new Map(userIds.map(id => [String(id), id])).values()];
-  const found = await db.collection('users')
+  const ids = [...new Map(userIds.map((id) => [String(id), id])).values()];
+  const found = await db
+    .collection('users')
     .find({ _id: { $in: ids } }, { session, projection: { username: 1 } })
     .toArray();
-  const names = new Map(found.map(user => [String(user._id), user.username]));
+  const names = new Map(found.map((user) => [String(user._id), user.username]));
 
-  return new Map(ids.map(id => [String(id),
-    { id: String(id), username: names.get(String(id)) ?? 'Deleted user' }]));
+  return new Map(
+    ids.map((id) => [
+      String(id),
+      { id: String(id), username: names.get(String(id)) ?? 'Deleted user' },
+    ]),
+  );
 }
 
 /**
@@ -53,7 +57,7 @@ export function commentView(comment, profiles, trip, actorId) {
     author: profiles.get(authorId),
     comment: comment.comment,
     createdAt: comment.createdAt.toISOString(),
-    canDelete: trip.status === 'active' && authorId === String(actorId)
+    canDelete: trip.status === 'active' && authorId === String(actorId),
   };
 }
 
@@ -63,8 +67,9 @@ export function commentView(comment, profiles, trip, actorId) {
  * @description Comments oldest first.
  */
 export function sortComments(comments = []) {
-  return [...comments].sort((a, b) =>
-    a.createdAt - b.createdAt || String(a._id).localeCompare(String(b._id)));
+  return [...comments].sort(
+    (a, b) => a.createdAt - b.createdAt || String(a._id).localeCompare(String(b._id)),
+  );
 }
 
 /**
@@ -76,11 +81,17 @@ export function sortComments(comments = []) {
  */
 export async function eventView(event, trip, actorId, context, detailed = false) {
   const { db, session } = context;
-  const confirmed = context.confirmed ?? await db.collection('events')
-    .find({ tripId: trip._id, status: 'confirmed' }, { session }).toArray();
+  const confirmed =
+    context.confirmed ??
+    (await db
+      .collection('events')
+      .find({ tripId: trip._id, status: 'confirmed' }, { session })
+      .toArray());
   const comments = sortComments(event.comments);
   const profiles = await publicProfiles(
-    [event.creatorId, ...(detailed ? comments.map(c => c.authorId) : [])], context);
+    [event.creatorId, ...(detailed ? comments.map((c) => c.authorId) : [])],
+    context,
+  );
 
   const me = String(actorId);
   const active = trip.status === 'active';
@@ -112,7 +123,7 @@ export async function eventView(event, trip, actorId, context, detailed = false)
       name: location.name ?? '',
       address: location.address ?? '',
       placeId: location.placeId ?? '',
-      coordinates: location.coordinates
+      coordinates: location.coordinates,
     },
     status: event.status,
     needsReschedule: Boolean(event.needsReschedule),
@@ -129,19 +140,19 @@ export async function eventView(event, trip, actorId, context, detailed = false)
       canWithdraw: withdrawAdd || withdrawRemove,
       canWithdrawAdd: withdrawAdd,
       canWithdrawRemove: withdrawRemove,
-      canComment: active && (proposed || isConfirmed)
+      canComment: active && (proposed || isConfirmed),
     },
     createdAt: event.createdAt?.toISOString(),
-    updatedAt: event.updatedAt?.toISOString()
+    updatedAt: event.updatedAt?.toISOString(),
   };
 
   if (!detailed) return view;
   return {
     ...view,
-    comments: comments.map(comment => commentView(comment, profiles, trip, actorId)),
+    comments: comments.map((comment) => commentView(comment, profiles, trip, actorId)),
     forVotes: (event.forVotes ?? []).map(String),
     againstVotes: (event.againstVotes ?? []).map(String),
-    removeVotes: (event.removeVotes ?? []).map(String)
+    removeVotes: (event.removeVotes ?? []).map(String),
   };
 }
 
@@ -154,7 +165,7 @@ export async function eventDetail(context, eventId) {
   const event = await findEvent(context, eventId);
   return {
     event: await eventView(event, context.trip, context.actorId, context, true),
-    tripRevision: context.trip.revision ?? 0
+    tripRevision: context.trip.revision ?? 0,
   };
 }
 
@@ -180,13 +191,17 @@ export function scheduleFilter(trip, filters = {}, dayRequired = false) {
   const query = { tripId: trip._id, status: 'confirmed' };
 
   if (day !== undefined || dayRequired) {
-    const start = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
-      ? DateTime.fromISO(day, { zone: trip.timeZone })
-      : null;
+    const start =
+      typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
+        ? DateTime.fromISO(day, { zone: trip.timeZone })
+        : null;
     if (!start?.isValid || start.toJSDate() < trip.startDate || start.toJSDate() >= trip.endDate) {
       invalidField('day', 'Pick a day inside the trip.');
     }
-    query.startTime = { $gte: start.toJSDate(), $lt: start.plus({ days: 1 }).toJSDate() };
+    query.startTime = {
+      $gte: start.toJSDate(),
+      $lt: start.plus({ days: 1 }).toJSDate(),
+    };
   }
   if (category !== undefined) {
     if (!categoryNames.includes(category)) invalidField('category', 'Unknown category.');
@@ -220,5 +235,7 @@ export async function listEvents(tripId, actorId, status, filters = {}) {
   const confirmed = await events.find({ tripId: trip._id, status: 'confirmed' }).toArray();
   const context = { db, confirmed };
 
-  return { items: await Promise.all(found.map(event => eventView(event, trip, actorId, context))) };
+  return {
+    items: await Promise.all(found.map((event) => eventView(event, trip, actorId, context))),
+  };
 }

@@ -9,9 +9,13 @@ import { fail, invalidField, validateAllowedFields } from '../helpers.js';
  */
 export function overlapIds(event, confirmedEvents) {
   return confirmedEvents
-    .filter(other => !other._id.equals(event._id) &&
-      event.startTime < other.endTime && event.endTime > other.startTime)
-    .map(other => other._id);
+    .filter(
+      (other) =>
+        !other._id.equals(event._id) &&
+        event.startTime < other.endTime &&
+        event.endTime > other.startTime,
+    )
+    .map((other) => other._id);
 }
 
 /**
@@ -20,9 +24,11 @@ export function overlapIds(event, confirmedEvents) {
  * @description The people who can vote on this trip, as hex strings.
  */
 export function acceptedIds(trip) {
-  return new Set(trip.members
-    .filter(member => member.status === 'accepted')
-    .map(member => String(member.userId)));
+  return new Set(
+    trip.members
+      .filter((member) => member.status === 'accepted')
+      .map((member) => String(member.userId)),
+  );
 }
 
 /**
@@ -32,17 +38,19 @@ export function acceptedIds(trip) {
  *   Someone listed under both Yes and No counts for neither.
  */
 export function cleanVotes(event, accepted) {
-  const eligible = votes => [...new Map((votes ?? [])
-    .filter(id => accepted.has(String(id)))
-    .map(id => [String(id), id])).values()];
+  const eligible = (votes) => [
+    ...new Map(
+      (votes ?? []).filter((id) => accepted.has(String(id))).map((id) => [String(id), id]),
+    ).values(),
+  ];
   const yes = eligible(event.forVotes);
   const no = eligible(event.againstVotes);
-  const both = new Set(yes.map(String).filter(id => no.some(other => String(other) === id)));
+  const both = new Set(yes.map(String).filter((id) => no.some((other) => String(other) === id)));
 
   return {
-    forVotes: yes.filter(id => !both.has(String(id))),
-    againstVotes: no.filter(id => !both.has(String(id))),
-    removeVotes: eligible(event.removeVotes)
+    forVotes: yes.filter((id) => !both.has(String(id))),
+    againstVotes: no.filter((id) => !both.has(String(id))),
+    removeVotes: eligible(event.removeVotes),
   };
 }
 
@@ -55,7 +63,7 @@ export function votingSummary(event, trip, actorId) {
   const accepted = acceptedIds(trip);
   const votes = cleanVotes(event, accepted);
   const me = String(actorId);
-  const has = list => list.some(id => String(id) === me);
+  const has = (list) => list.some((id) => String(id) === me);
   const phase = { proposed: 'add', confirmed: 'remove' }[event.status] ?? 'closed';
 
   let yesCount = 0;
@@ -78,7 +86,7 @@ export function votingSummary(event, trip, actorId) {
     yesCount,
     noCount,
     myChoice,
-    canWithdraw: myChoice !== null && trip.status === 'active' && accepted.has(me)
+    canWithdraw: myChoice !== null && trip.status === 'active' && accepted.has(me),
   };
 }
 

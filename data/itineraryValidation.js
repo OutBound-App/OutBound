@@ -13,7 +13,7 @@ const EDITABLE_EVENT_FIELDS = [
   'startTimeZone',
   'endTimeZone',
   'categories',
-  'location'
+  'location',
 ];
 
 function validateOffsetInstant(value, fieldName) {
@@ -83,17 +83,20 @@ export function validateConfirmedPatch(body, trip, existing) {
   if (body.title !== undefined) updates.title = validateTextLimit(body.title, 'title', 1, 100);
   if (body.price !== undefined) updates.price = validateTextLimit(body.price, 'price', 0, 100);
   if (body.notes !== undefined) updates.notes = validateTextLimit(body.notes, 'notes', 0, 2000);
-  if (body.startTime !== undefined) updates.startTime = validateOffsetInstant(body.startTime, 'startTime');
+  if (body.startTime !== undefined)
+    updates.startTime = validateOffsetInstant(body.startTime, 'startTime');
   if (body.endTime !== undefined) updates.endTime = validateOffsetInstant(body.endTime, 'endTime');
-  if (body.startTimeZone !== undefined) updates.startTimeZone = validateZone(body.startTimeZone, 'startTimeZone');
-  if (body.endTimeZone !== undefined) updates.endTimeZone = validateZone(body.endTimeZone, 'endTimeZone');
+  if (body.startTimeZone !== undefined)
+    updates.startTimeZone = validateZone(body.startTimeZone, 'startTimeZone');
+  if (body.endTimeZone !== undefined)
+    updates.endTimeZone = validateZone(body.endTimeZone, 'endTimeZone');
   if (body.categories !== undefined) updates.categories = validateCategories(body.categories);
 
   if (body.location !== undefined) {
     const loc = validateLocationInput(body.location);
     updates.location = {
       _id: existing.location?._id ?? new ObjectId(),
-      ...loc
+      ...loc,
     };
   }
 
