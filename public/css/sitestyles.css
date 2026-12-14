@@ -292,3 +292,19 @@ body {
     padding-block: 0;
   }
 }
+
+.hero {
+  /* background: var(--ob-secondary); */
+  background: #effff1;
+}
+
+.card-icon {
+  background: var(--ob-primary);
+  width: 75px;
+  height: 75px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bs-border-radius-xl);
+}

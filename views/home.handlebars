@@ -1,22 +1,39 @@
-{{!--
-GET /
-
-Required ids/elements from the final spec:
-
-<h1 id="appTitle">Lab 10 - Campus Event Portal</h1>
-<p id="siteDescription">...</p>
-
-If NOT authenticated:
-<a id="registerLink" href="/register">Register Here</a>
-<a id="signinLink" href="/signin">Sign In Here</a>
-
-If authenticated attendee:
-<a id="profileLink" href="/profile">Profile Page</a>
-
-If authenticated organizer:
-<a id="profileLink" href="/profile">Profile Page</a>
-<a id="organizerLink" href="/organizer">Organizer Page</a>
-
-Also include a footer with your name and CWID.
-If authenticated, apply the user's displayPreferences to this page.
---}}
+<main>
+    <section class="hero text-center py-5">
+        <div class="container py-5">
+            <h1 class="display-5 fw-bold">Planning Trips is Hard</h1>
+            <p class="lead text-body-secondary mt-1 fs-3">OutBound makes it easy.</p>
+            <div>
+                <a href="/login" class="btn btn-primary">Log In</a>
+                <a href="/register" class="btn btn-secondary">Register</a>
+            </div>
+        </div>
+    </section>
+    <section class="container py-5">
+        <h2 class="fw-bold">What OutBound Offers</h2>
+        <div class="row mt-5 gx-4 gy-4">
+            <div class="col">
+                <div class="card-icon fs-2">
+                    <i class="bi bi-suitcase-lg"></i>
+                </div>
+                <h3 class="mt-3">Trip Voting</h3>
+                <p class="mt-3 fs-6">Rather than using a messy group chat, members of
+                the trip decide which events to add using OutBound's voting system.</p>
+            </div>
+            <div class="col">
+                <div class="card-icon fs-2">
+                    <i class="bi bi-map"></i>
+                </div>
+                <h3 class="mt-3">Interactive Map</h3>
+                <p class="mt-3">Each event shows on an interactive map, so you stay organized.</p>
+            </div>
+            <div class="col">
+                <div class="card-icon fs-2">
+                    <i class="bi bi-people"></i>
+                </div>
+                <h3 class="mt-3">Group Management</h3>
+                <p class="mt-3">Invite and remove trip members in a centralized space. New members can see all decisions that were formerly made.</p>
+            </div>
+        </div>
+    </section>
+</main>

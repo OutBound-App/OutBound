@@ -6,7 +6,7 @@ const router = Router();
 router.route('/').get(async (req, res, next) => {
   // TODO: Redirect signed-in users to /trips and guests to /login.
   if (req.session.user) return res.redirect('/trips');
-  return res.redirect('/login');
+  return res.render('home', { active: { home: true } });
 });
 
 router.route('/register').get(async (req, res) => {
