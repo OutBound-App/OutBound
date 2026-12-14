@@ -9,7 +9,11 @@ window.initLocationPicker = async function () {
   const modalEl = document.getElementById('editConfirmedModal');
   if (!pickerContainer || typeof google === 'undefined') return;
 
-  let picker = null;
+  const DEFAULT_CENTER = { lat: 39.8283, lng: -98.5795 };
+  const DEFAULT_ZOOM = 4;
+  const FOCUSED_ZOOM = 15;
+
+  let PlaceAutocompleteCtor = null;
   let map = null;
   let marker = null;
   let useAdvancedMarker = false;
@@ -54,11 +58,12 @@ window.initLocationPicker = async function () {
   async function ensureMap() {
     if (map || !mapEl) return;
     const { Map } = await google.maps.importLibrary('maps');
-    const initial = readValidCoords() || { lat: 39.8283, lng: -98.5795 };
+    const coords = readValidCoords();
+    const initial = coords || DEFAULT_CENTER;
     const mapId = mapEl.dataset.mapId?.trim();
     const mapOptions = {
       center: initial,
-      zoom: readValidCoords() ? 15 : 4,
+      zoom: coords ? FOCUSED_ZOOM : DEFAULT_ZOOM,
       mapTypeControl: false,
       streetViewControl: false,
     };
@@ -101,9 +106,9 @@ window.initLocationPicker = async function () {
     });
   }
 
-  try {
-    const { PlaceAutocompleteElement } = await google.maps.importLibrary('places');
-    picker = new PlaceAutocompleteElement();
+  function mountPicker() {
+    if (!PlaceAutocompleteCtor) return;
+    const picker = new PlaceAutocompleteCtor();
     pickerContainer.replaceChildren(picker);
 
     picker.addEventListener('gmp-select', async ({ placePrediction }) => {
@@ -124,16 +129,22 @@ window.initLocationPicker = async function () {
         if (latInput) latInput.value = pos.lat;
         if (lngInput) lngInput.value = pos.lng;
         await ensureMap();
-        focusMap(pos, 15);
+        focusMap(pos, FOCUSED_ZOOM);
       }
     });
+  }
+
+  try {
+    const { PlaceAutocompleteElement } = await google.maps.importLibrary('places');
+    PlaceAutocompleteCtor = PlaceAutocompleteElement;
+    mountPicker();
   } catch {
     // Manual location inputs remain usable if Places fails to load.
   }
 
   if (modalEl) {
     modalEl.addEventListener('show.bs.modal', () => {
-      if (picker) picker.value = '';
+      mountPicker();
     });
 
     modalEl.addEventListener('shown.bs.modal', async () => {
@@ -141,9 +152,9 @@ window.initLocationPicker = async function () {
         await ensureMap();
         const coords = readValidCoords();
         if (coords) {
-          focusMap(coords, 15);
+          focusMap(coords, FOCUSED_ZOOM);
         } else if (map) {
-          focusMap({ lat: 39.8283, lng: -98.5795 }, 4);
+          focusMap(DEFAULT_CENTER, DEFAULT_ZOOM);
         }
       } catch {
         // Manual location inputs remain usable if Maps fails to load.
