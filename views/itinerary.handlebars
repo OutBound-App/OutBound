@@ -1,6 +1,216 @@
-{{!--
-TODO: Show confirmed events by start day in trip.timeZone.
-TODO: AND day/category/creator filters; keep selections when opening the map.
-TODO: Show endpoint zones, creator, category, detail links and host edit/remove controls.
-TODO: Add removal voting, an empty state and the cancelled-trip notice.
---}}
+{{> trip_header trip=trip capabilities=capabilities activeTab="itinerary"}}
+
+<div class="container">
+    <section class="card card-body mb-4" aria-label="Itinerary filters">
+        <form method="get" action="/trips/{{trip.id}}/itinerary" class="row g-2 align-items-end">
+            <div class="col-sm-3">
+                <label for="itineraryDay" class="form-label mb-1">Day</label>
+                <select id="itineraryDay" name="day" class="form-select form-select-sm">
+                    <option value="">All trip days ({{dayOptions.length}})</option>
+                    {{#each dayOptions}}
+                        <option value="{{this.date}}" {{#if (eq this.date ../filters.day)}}selected{{/if}}>{{this.label}}</option>
+                    {{/each}}
+                </select>
+            </div>
+
+            <div class="col-sm-3">
+                <label for="itineraryCategory" class="form-label mb-1">Category</label>
+                <select id="itineraryCategory" name="category" class="form-select form-select-sm">
+                    <option value="">All categories</option>
+                    <option value="food" {{#if (eq filters.category "food")}}selected{{/if}}>Food</option>
+                    <option value="transit" {{#if (eq filters.category "transit")}}selected{{/if}}>Transit</option>
+                    <option value="lodging" {{#if (eq filters.category "lodging")}}selected{{/if}}>Lodging</option>
+                    <option value="culture" {{#if (eq filters.category "culture")}}selected{{/if}}>Culture</option>
+                    <option value="outdoors" {{#if (eq filters.category "outdoors")}}selected{{/if}}>Outdoors</option>
+                    <option value="other" {{#if (eq filters.category "other")}}selected{{/if}}>Other</option>
+                </select>
+            </div>
+
+            <div class="col-sm-3">
+                <label for="itineraryCreator" class="form-label mb-1">Created by</label>
+                <select id="itineraryCreator" name="creatorId" class="form-select form-select-sm">
+                    <option value="">Anyone</option>
+                    {{#each acceptedMembers}}
+                        <option value="{{this.userId}}" {{#if (eq this.userId ../filters.creatorId)}}selected{{/if}}>{{this.username}}</option>
+                    {{/each}}
+                </select>
+            </div>
+
+            <div class="col-sm-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+                <a href="/trips/{{trip.id}}/itinerary" class="btn btn-outline-secondary btn-sm">Clear</a>
+                <a href="{{mapLink}}" class="btn btn-outline-primary btn-sm">Map</a>
+            </div>
+        </form>
+    </section>
+
+    <div id="itineraryApp" class="trip-itinerary-layout" data-calendar="{{calendarJson}}">
+        <div id="itineraryCalendar" class="trip-itinerary-calendar">
+            <p id="calendarFallbackNotice" class="alert alert-warning mb-0" hidden>
+                Calendar view could not load. Browse confirmed activities in the list on the right.
+            </p>
+        </div>
+
+        <aside id="itineraryInspector" class="trip-itinerary-inspector" aria-live="polite">
+            {{#if items.length}}
+                {{#each items}}
+                    {{> itinerary_card event=this visible=@first}}
+                {{/each}}
+            {{else}}
+                <div class="card card-body text-muted">
+                    No confirmed activities match these filters.
+                </div>
+            {{/if}}
+        </aside>
+    </div>
+</div>
+
+{{#if capabilities.canEditTrip}}
+<div class="modal fade" id="editConfirmedModal" tabindex="-1" aria-labelledby="editConfirmedTitle" aria-hidden="true"
+    data-trip-id="{{trip.id}}">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="editConfirmedForm" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="editConfirmedTitle">Edit confirmed activity</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editEventId" />
+                    <input type="hidden" id="editPlaceId" />
+
+                    <div class="mb-3">
+                        <label for="editTitle" class="form-label">Title</label>
+                        <input type="text" id="editTitle" class="form-control" maxlength="100" required />
+                    </div>
+
+                    {{#if mapsKey}}
+                        <div class="mb-3">
+                            <span class="form-label d-block">Search place (Google Maps)</span>
+                            <div id="editPlacePicker"></div>
+                        </div>
+                    {{/if}}
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label for="editStartLocal" class="form-label">Start time</label>
+                            <input type="datetime-local" id="editStartLocal" class="form-control" required />
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="editStartZone" class="form-label">Start time zone (IANA)</label>
+                            <input type="text" id="editStartZone" class="form-control" placeholder="America/Chicago" required />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label for="editEndLocal" class="form-label">End time</label>
+                            <input type="datetime-local" id="editEndLocal" class="form-control" required />
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="editEndZone" class="form-label">End time zone (IANA)</label>
+                            <input type="text" id="editEndZone" class="form-control" placeholder="America/Chicago" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label d-block">Categories (up to 5)</span>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input type="checkbox" id="editCatFood" class="form-check-input edit-cat" value="food" />
+                                <label for="editCatFood" class="form-check-label">Food</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="editCatTransit" class="form-check-input edit-cat" value="transit" />
+                                <label for="editCatTransit" class="form-check-label">Transit</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="editCatLodging" class="form-check-input edit-cat" value="lodging" />
+                                <label for="editCatLodging" class="form-check-label">Lodging</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="editCatCulture" class="form-check-input edit-cat" value="culture" />
+                                <label for="editCatCulture" class="form-check-label">Culture</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="editCatOutdoors" class="form-check-input edit-cat" value="outdoors" />
+                                <label for="editCatOutdoors" class="form-check-label">Outdoors</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="editCatOther" class="form-check-input edit-cat" value="other" />
+                                <label for="editCatOther" class="form-check-label">Other</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label for="editLocationName" class="form-label">Location name</label>
+                            <input type="text" id="editLocationName" class="form-control" maxlength="200" required />
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="editPrice" class="form-label">Price (optional)</label>
+                            <input type="text" id="editPrice" class="form-control" maxlength="100" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editLocationAddress" class="form-label">Address (optional)</label>
+                        <input type="text" id="editLocationAddress" class="form-control" maxlength="500" />
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label for="editLat" class="form-label">Latitude</label>
+                            <input type="number" step="any" min="-90" max="90" id="editLat" class="form-control" required />
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="editLng" class="form-label">Longitude</label>
+                            <input type="number" step="any" min="-180" max="180" id="editLng" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editNotes" class="form-label">Notes (optional)</label>
+                        <textarea id="editNotes" class="form-control" rows="2" maxlength="2000"></textarea>
+                    </div>
+
+                    <p id="editConfirmedError" class="text-danger small mb-0" role="alert" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="editConfirmedSubmit" class="btn btn-primary">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="removeConfirmedModal" tabindex="-1" aria-labelledby="removeConfirmedTitle" aria-hidden="true"
+    data-trip-id="{{trip.id}}">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="removeConfirmedTitle">Remove confirmed activity</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Remove <strong id="removeEventName"></strong> from the confirmed itinerary? Its comments will stay in activity history.</p>
+                <p id="removeConfirmedError" class="text-danger small mt-2 mb-0" role="alert" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="confirmRemoveBtn" class="btn btn-danger">Remove</button>
+            </div>
+        </div>
+    </div>
+</div>
+{{/if}}
+
+<script src="https://cdn.jsdelivr.net/npm/luxon@3.5.0/build/global/luxon.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="/public/js/itinerary.js"></script>
+{{#if mapsKey}}
+    <script src="/public/js/location_picker.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;loading=async&amp;libraries=places&amp;callback=initLocationPicker" async></script>
+{{/if}}

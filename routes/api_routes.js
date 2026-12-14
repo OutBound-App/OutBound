@@ -281,21 +281,38 @@ router
         return res.json({ data: await events.withdrawRemoveVote(t, req.session.user._id, e, expectedStatus) });
     });
 
-router.route("/trips/:t/itinerary").get(async (req, res, next) => {
-    // TODO: Call listItinerary with AND day/category/creatorId filters; return confirmed 200 {data:{items}}.
+function cleanScheduleQuery(query = {}) {
+    const filters = {};
+    if (query.day) filters.day = query.day;
+    if (query.category) filters.category = query.category;
+    if (query.creatorId) filters.creatorId = query.creatorId;
+    return filters;
+}
+
+router.route("/trips/:t/itinerary").get(needUser, async (req, res) => {
+    const data = await events.listItinerary(req.params.t, req.session.user._id, cleanScheduleQuery(req.query));
+    return res.json({ data });
 });
 
 router
     .route("/trips/:t/itinerary/:e")
-    .patch(async (req, res, next) => {
-        // TODO: Active host only: call editConfirmedEvent, check bounds/overlaps and return 200 {data:EventDetail}.
+    .patch(needUser, async (req, res) => {
+        const data = await events.editConfirmedEvent(
+            req.params.t,
+            req.session.user._id,
+            req.params.e,
+            req.body
+        );
+        return res.json({ data });
     })
-    .delete(async (req, res, next) => {
-        // TODO: Active host only: call removeConfirmedEvent, retain history and return empty 204.
+    .delete(needUser, async (req, res) => {
+        await events.removeConfirmedEvent(req.params.t, req.session.user._id, req.params.e);
+        return res.status(204).end();
     });
 
-router.route("/trips/:t/map").get(async (req, res, next) => {
-    // TODO: Require trip-local day; call listMap and return ordered 200 {data:{day,timeZone,stops}}.
+router.route("/trips/:t/map").get(needUser, async (req, res) => {
+    const data = await events.listMap(req.params.t, req.session.user._id, cleanScheduleQuery(req.query));
+    return res.json({ data });
 });
 
 /**
@@ -327,9 +344,5 @@ router
         await events.deleteComment(t, req.session.user._id, e, c);
         return res.status(204).end();
     });
-
-router.route("/trips/:t/location-preview").post(async (req, res, next) => {
-    // TODO: Active accepted member, {link}: call previewLocation; return 200 {data:{location,googleUrl}} without saving.
-});
 
 export default router;
