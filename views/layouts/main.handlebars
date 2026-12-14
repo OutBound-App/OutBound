@@ -35,13 +35,14 @@
                             <a class="nav-link {{#if active.invitations}}active{{/if}}" href="/invitations">Invitations</a>
                         </li>
                     </ul>
+                    <div class="flex-fill"></div>
                     {{#if isSignedIn}}
-                        <form method="post" action="/logout" class="navbar-nav ms-lg-auto align-items-end">
+                        <form method="post" action="/logout" class="d-flex align-items-center">
                             <input type="hidden" name="_csrf" value="{{csrfToken}}" />
-                            <button type="submit" class="nav-link">Sign out</button>
+                            <span class="me-4">{{username}}</span>
+                            <button type="submit" class="btn btn-secondary">Sign out</button>
                         </form>
                     {{else}}
-                        <div class="flex-fill"></div>
                         <a href="/login" class="btn btn-primary">Log In</a>
                     {{/if}}
                 </div>

@@ -65,23 +65,15 @@ export async function createTrip(actorId, body) {
   };
 
   // Save trip and trip.created log together; return tripDetail: {trip,role,capabilities}.
-  await dbConnection();
-  const session = client.startSession();
+  // await dbConnection();
+  // const session = client.startSession();
 
-  try {
-    return await session.withTransaction(async () => {
-      const insertedTrip = await getTripsCollection.insertOne(newTrip, {
-        session,
-      });
-      await getLogsCollection.insertOne(newLog, { session });
+  const insertedTrip = await getTripsCollection.insertOne(newTrip);
+  await getLogsCollection.insertOne(newLog);
 
-      newTrip._id = insertedTrip.insertedId;
+  newTrip._id = insertedTrip.insertedId;
 
-      return toTripDetail(newTrip, 'host');
-    });
-  } finally {
-    await session.endSession();
-  }
+  return toTripDetail(newTrip, 'host');
 }
 
 /** Return tripDetail: {trip,role,capabilities}. */

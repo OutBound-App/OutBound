@@ -51,6 +51,7 @@ const getSessionUser = async (userId) => {
  */
 export const sessionContext = (req, res, next) => {
   res.locals.isSignedIn = Boolean(req.session?.user?._id);
+  res.locals.username = req.session?.user?.username;
   req.session.csrfToken ??= randomBytes(32).toString('hex');
   res.locals.csrfToken = req.session.csrfToken;
   return next();
