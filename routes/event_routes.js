@@ -107,6 +107,7 @@ router.route('/trips/:t/itinerary').get(requireAuthentication, async (req, res) 
     items: pageData.items,
     calendarJson: JSON.stringify(pageData.calendarConfig),
     mapsKey: googleMapsKey,
+    mapId: googleMapsMapId,
     mapLink: `/trips/${trip.id}/map?${mapParams.toString()}`,
     filters: {
       day: queryFilters.day || '',
