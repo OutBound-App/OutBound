@@ -31,9 +31,6 @@ function forDisplay(event) {
   };
 }
 
-// TODO: Require sign-in for the map and itinerary pages.
-// TODO: Check membership, stage, host access and trip status in data functions.
-// TODO: Reuse API data functions; pass safe data, CSRF and permissions.
 // Browser pages
 /**
  * @author tianyi
@@ -74,6 +71,12 @@ router.route('/trips/:t/events/:e').get(requireAuthentication, async (req, res) 
   });
 });
 
+/**
+ * Confirmed itinerary page with calendar data and filters.
+ *
+ * @param {import('express').Request} req Request with trip ID and optional day, category, or creatorId filters.
+ * @param {import('express').Response} res Renders the itinerary page.
+ */
 router.route('/trips/:t/itinerary').get(requireAuthentication, async (req, res) => {
   validateAllowedFields({ ...req.query }, ['day', 'category', 'creatorId']);
 
@@ -113,6 +116,13 @@ router.route('/trips/:t/itinerary').get(requireAuthentication, async (req, res) 
   });
 });
 
+/**
+ * Daily trip map with numbered stops and Google directions links.
+ * Defaults to the first trip day when no day is picked.
+ *
+ * @param {import('express').Request} req Request with trip ID and optional day, category, or creatorId filters.
+ * @param {import('express').Response} res Renders the map page.
+ */
 router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
   validateAllowedFields({ ...req.query }, ['day', 'category', 'creatorId']);
 
@@ -128,6 +138,13 @@ router.route('/trips/:t/map').get(requireAuthentication, async (req, res) => {
   const mapData = await events.listMap(req.params.t, actorId, queryFilters);
   const tripDays = events.buildTripDays(trip);
 
+  /**
+   * Format an ISO timestamp in its endpoint time zone for stop cards.
+   *
+   * @param {string} iso ISO timestamp.
+   * @param {string} zone IANA time zone name.
+   * @returns {string} Formatted local time with zone abbreviation.
+   */
   const formatStopTime = (iso, zone) =>
     DateTime.fromISO(iso, { zone }).setLocale('en-US').toFormat('h:mm a ZZZZ');
 

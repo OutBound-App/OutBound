@@ -30,6 +30,7 @@
   "scripts": {
     "start": "node app.js",
     "seed": "node seed.js",
+    "seed:reset": "node seed.js --reset",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

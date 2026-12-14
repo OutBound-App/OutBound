@@ -1,3 +1,8 @@
+/**
+ * Load Google Places autocomplete in the edit modal and fill the name,
+ * address, place ID, and coordinates when a place is picked.
+ * Manual inputs still work if Places fails to load.
+ */
 window.initLocationPicker = async function () {
   const container = document.getElementById('editPlacePicker');
   if (!container || typeof google === 'undefined') return;

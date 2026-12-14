@@ -3,12 +3,23 @@ const calendarEl = document.getElementById('itineraryCalendar');
 const cards = document.querySelectorAll('[data-inspector-card]');
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
+/**
+ * Show only the inspector card matching `eventId`.
+ *
+ * @param {string} eventId Selected event ID.
+ */
 function showInspectorCard(eventId) {
   cards.forEach((card) => {
     card.hidden = card.dataset.inspectorCard !== eventId;
   });
 }
 
+/**
+ * Render the FullCalendar itinerary from the server config.
+ * Shows the fallback list notice if FullCalendar did not load.
+ *
+ * @param {object} config Calendar settings and confirmed events.
+ */
 function mountCalendar(config) {
   if (typeof FullCalendar === 'undefined') {
     document.getElementById('calendarFallbackNotice').hidden = false;
@@ -94,12 +105,22 @@ function mountCalendar(config) {
   calendar.render();
 }
 
+/**
+ * Turn a local date-time string and IANA zone into an offset ISO string.
+ *
+ * @param {string} localValue Local date-time input value.
+ * @param {string} zone IANA time zone name.
+ * @returns {string | null} Offset ISO string, or `null` if invalid.
+ */
 function toOffsetIso(localValue, zone) {
   if (!localValue || !zone || typeof luxon === 'undefined') return null;
   const dt = luxon.DateTime.fromISO(localValue, { zone: zone.trim() });
   return dt.isValid ? dt.toISO() : null;
 }
 
+/**
+ * Hook up the host edit modal, input checks, and PATCH request.
+ */
 function setupEditModal() {
   const modalEl = document.getElementById('editConfirmedModal');
   const editForm = document.getElementById('editConfirmedForm');
@@ -230,6 +251,9 @@ function setupEditModal() {
   });
 }
 
+/**
+ * Hook up the host remove modal and DELETE request.
+ */
 function setupRemoveModal() {
   const modalEl = document.getElementById('removeConfirmedModal');
   const confirmBtn = document.getElementById('confirmRemoveBtn');

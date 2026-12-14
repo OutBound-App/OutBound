@@ -1,8 +1,19 @@
+/**
+ * Update the status text under the map.
+ *
+ * @param {string} text Status message to show.
+ */
 function setMapStatus(text) {
   const statusEl = document.getElementById('mapStatus');
   if (statusEl) statusEl.textContent = text;
 }
 
+/**
+ * Read the stops JSON from the map container's data attribute.
+ *
+ * @param {HTMLElement | null} mapEl Map container element.
+ * @returns {Array<object>} Parsed stops, or an empty array if missing or invalid.
+ */
 function readStops(mapEl) {
   if (!mapEl?.dataset.stops) return [];
   try {
@@ -12,6 +23,12 @@ function readStops(mapEl) {
   }
 }
 
+/**
+ * Build the popup content for a stop marker.
+ *
+ * @param {{order: number, title: string, address?: string}} stop Stop details.
+ * @returns {HTMLDivElement} Popup element.
+ */
 function buildInfoBox(stop) {
   const box = document.createElement('div');
   const title = document.createElement('strong');
@@ -26,16 +43,37 @@ function buildInfoBox(stop) {
   return box;
 }
 
+/**
+ * Open the shared info window on a stop marker.
+ *
+ * @param {google.maps.Map} map Active Google Map instance.
+ * @param {google.maps.InfoWindow} infoWindow Shared info window.
+ * @param {google.maps.marker.AdvancedMarkerElement} marker Marker to anchor to.
+ * @param {{order: number, title: string, address?: string}} stop Stop details to show.
+ */
 function openStopPopup(map, infoWindow, marker, stop) {
   infoWindow.setContent(buildInfoBox(stop));
   infoWindow.open({ anchor: marker, map });
 }
 
+/**
+ * Clear all route lines from the map and empty the tracking array.
+ *
+ * @param {Array<google.maps.Polyline>} lines Active polyline instances.
+ */
 function clearPolylines(lines) {
   lines.forEach((line) => line.setMap(null));
   lines.length = 0;
 }
 
+/**
+ * Draw straight lines between stops when road routing fails.
+ *
+ * @param {google.maps.Map} map Active Google Map instance.
+ * @param {Array<{lat: number, lng: number}>} stops Ordered stops to connect.
+ * @param {typeof google.maps.Polyline} Polyline Google Maps Polyline constructor.
+ * @param {Array<google.maps.Polyline>} activeLines Array tracking drawn polylines.
+ */
 function drawStraightFallback(map, stops, Polyline, activeLines) {
   clearPolylines(activeLines);
   const fallback = new Polyline({
@@ -47,6 +85,16 @@ function drawStraightFallback(map, stops, Polyline, activeLines) {
   activeLines.push(fallback);
 }
 
+/**
+ * Fetch road routes across chunks of stops and draw them on the map.
+ * Falls back to straight lines if any segment fails to route.
+ *
+ * @param {google.maps.Map} map Active Google Map instance.
+ * @param {Array<{lat: number, lng: number}>} stops Ordered stops to route through.
+ * @param {string} travelMode Google Maps travel mode, such as `DRIVING` or `WALKING`.
+ * @param {{Route: any, Polyline: typeof google.maps.Polyline}} libs Loaded Google Maps classes.
+ * @param {Array<google.maps.Polyline>} activeLines Array tracking drawn polylines.
+ */
 async function drawChainedRoute(map, stops, travelMode, libs, activeLines) {
   clearPolylines(activeLines);
   if (stops.length < 2) {
@@ -115,6 +163,10 @@ async function drawChainedRoute(map, stops, travelMode, libs, activeLines) {
   }
 }
 
+/**
+ * Set up the daily trip map, numbered stop pins, focus buttons,
+ * travel mode selector, and stop toggles.
+ */
 window.initTripMap = async function () {
   const mapEl = document.getElementById('tripMap');
   const stops = readStops(mapEl);
