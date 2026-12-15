@@ -20,6 +20,7 @@ export function validateStringLength(str, minLength, maxLength, paramName) {
 
 export function checkUsername(username) {
   username = validateNonEmptyString(username, 'username');
+  username = username.toLowerCase();
   validateStringLength(username, 5, 15, 'username');
   if (/[^a-zA-Z0-9_-]/.test(username))
     throw 'username can only contain letters, numbers, underscores, and dashes';
@@ -38,6 +39,7 @@ export function checkPassword(password) {
 
 export function checkEmail(email) {
   email = validateNonEmptyString(email, 'email');
+  email = email.toLowerCase();
   if (!validator.isEmail(email)) throw 'email must be a valid email format';
   return email;
 }

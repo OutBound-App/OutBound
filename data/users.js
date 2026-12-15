@@ -5,11 +5,6 @@ import { checkEmail, checkPassword, checkUsername, validateNonEmptyString } from
 const SALT_ROUNDS = 16;
 
 export const createUser = async (username, password, email) => {
-  // TODO: Validate inputs and normalize email/usernameKey.
-  // TODO: Hash the password; return 409 DUPLICATE_ACCOUNT for duplicates.
-  // TODO: Save username, usernameKey, email, hashedPassword and timestamps. MongoDB adds _id.
-  // TODO: Return {id,username,email}. Do not sign in or return the hash.
-
   username = checkUsername(username);
   password = checkPassword(password);
   email = checkEmail(email);
