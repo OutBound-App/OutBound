@@ -11,6 +11,9 @@
         </li>
     </ul>
 
+    <button type="button" class="btn btn-primary flex-shrink-0" data-bs-toggle="modal"
+            data-bs-target="#newProposalModal"> new Proposal</button>
+
     {{#each items}}
         <article class="card mb-3">
             <div class="card-body">
@@ -28,5 +31,23 @@
             {{#if isHistory}}Nothing has been voted down or removed yet.{{else}}No open proposals yet.{{/if}}
         </p>
     {{/each}}
+
+    <div class="modal fade" id="newProposalModal" tabindex="-1" aria-labelledby="newProposalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="newProposalTitle">New trip</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="newProposalError" class="text-danger" role="alert" hidden></p>
+                    {{> proposal_form }}
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" form="proposalForm" class="btn btn-primary" id="confirmNewProposal">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
 </main>
