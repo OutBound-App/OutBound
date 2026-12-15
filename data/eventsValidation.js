@@ -5,8 +5,8 @@ import {
   isPlainObject,
   validateAllowedFields,
   validateTextField,
-} from '../helpers.js'; 
-import { validateLocationInput } from './googleMaps.js'; 
+} from '../helpers.js';
+import { validateLocationInput } from './googleMaps.js';
 import { ObjectId } from 'mongodb';
 
 const CREATE_EVENT_FIELDS = [
@@ -19,7 +19,7 @@ const CREATE_EVENT_FIELDS = [
   'endTimeZone',
   'categories',
   'location',
-];  
+];
 
 const ALLOWED_CATEGORIES = ['food', 'transit', 'lodging', 'culture', 'outdoors', 'other'];
 

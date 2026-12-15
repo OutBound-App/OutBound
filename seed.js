@@ -382,7 +382,12 @@ export async function createSeedData() {
       status: 'confirmed',
       categories: ['culture'],
       removeVotes: [drew, grace],
-      location: location(10, 'Seattle Aquarium', '1483 Alaskan Way, Seattle, WA', [-122.3424, 47.6074]),
+      location: location(
+        10,
+        'Seattle Aquarium',
+        '1483 Alaskan Way, Seattle, WA',
+        [-122.3424, 47.6074],
+      ),
       comments: [comment(7, drew, 'Could we leave this time open for the waterfront?')],
     },
     {
@@ -393,7 +398,12 @@ export async function createSeedData() {
       endTime: new Date('2027-08-14T13:00:00-07:00'),
       status: 'confirmed',
       categories: ['food', 'outdoors'],
-      location: location(11, 'Gas Works Park', '2101 N Northlake Way, Seattle, WA', [-122.3344, 47.6456]),
+      location: location(
+        11,
+        'Gas Works Park',
+        '2101 N Northlake Way, Seattle, WA',
+        [-122.3344, 47.6456],
+      ),
       comments: [comment(8, hugo, 'Bring a blanket if you have room.')],
     },
     {
@@ -416,7 +426,12 @@ export async function createSeedData() {
       endTime: new Date('2027-08-13T11:30:00-07:00'),
       categories: ['culture'],
       needsReschedule: true,
-      location: location(13, 'Seattle Art Museum', '1300 1st Ave, Seattle, WA', [-122.3382, 47.6073]),
+      location: location(
+        13,
+        'Seattle Art Museum',
+        '1300 1st Ave, Seattle, WA',
+        [-122.3382, 47.6073],
+      ),
       notes: 'This proposal overlaps both the market breakfast and the aquarium visit.',
     },
     {
@@ -439,7 +454,12 @@ export async function createSeedData() {
       startTimeZone: 'America/New_York',
       status: 'confirmed',
       categories: ['transit'],
-      location: location(15, 'Denver International Airport', '8500 Peña Blvd, Denver, CO', [-104.6737, 39.8561]),
+      location: location(
+        15,
+        'Denver International Airport',
+        '8500 Peña Blvd, Denver, CO',
+        [-104.6737, 39.8561],
+      ),
       comments: [comment(11, alice, 'I will meet you at baggage claim in Denver.')],
     },
     {
@@ -450,7 +470,12 @@ export async function createSeedData() {
       endTime: new Date('2027-08-21T11:00:00-06:00'),
       status: 'confirmed',
       categories: ['outdoors'],
-      location: location(16, 'Red Rocks Park and Amphitheatre', '18300 W Alameda Pkwy, Morrison, CO', [-105.2057, 39.6654]),
+      location: location(
+        16,
+        'Red Rocks Park and Amphitheatre',
+        '18300 W Alameda Pkwy, Morrison, CO',
+        [-105.2057, 39.6654],
+      ),
       notes: 'Bring water for the walk.',
     },
     {
@@ -461,7 +486,12 @@ export async function createSeedData() {
       endTime: new Date('2027-08-22T09:30:00-06:00'),
       status: 'confirmed',
       categories: ['food', 'transit'],
-      location: location(17, 'Denver Union Station', '1701 Wynkoop St, Denver, CO', [-105.0001, 39.7528]),
+      location: location(
+        17,
+        'Denver Union Station',
+        '1701 Wynkoop St, Denver, CO',
+        [-105.0001, 39.7528],
+      ),
       comments: [comment(12, finn, 'Let us meet in the Great Hall.')],
     },
     {
@@ -473,7 +503,12 @@ export async function createSeedData() {
       categories: ['outdoors'],
       forVotes: [grace],
       againstVotes: [finn],
-      location: location(18, 'Denver Botanic Gardens', '1007 York St, Denver, CO', [-104.961, 39.7322]),
+      location: location(
+        18,
+        'Denver Botanic Gardens',
+        '1007 York St, Denver, CO',
+        [-104.961, 39.7322],
+      ),
       comments: [comment(13, finn, 'I would prefer an indoor activity after the morning walk.')],
     },
     {
@@ -484,7 +519,12 @@ export async function createSeedData() {
       endTime: new Date('2027-08-27T13:00:00-04:00'),
       status: 'confirmed',
       categories: ['food'],
-      location: location(19, 'Jean-Talon Market', '7070 Henri-Julien Ave, Montréal, QC', [-73.6157, 45.5362]),
+      location: location(
+        19,
+        'Jean-Talon Market',
+        '7070 Henri-Julien Ave, Montréal, QC',
+        [-73.6157, 45.5362],
+      ),
       comments: [comment(14, erin, 'We had planned to pick up lunch from the market stalls.')],
     },
     {
@@ -495,7 +535,12 @@ export async function createSeedData() {
       endTime: new Date('2027-08-28T12:00:00-04:00'),
       status: 'confirmed',
       categories: ['culture', 'outdoors'],
-      location: location(20, 'Old Port of Montréal', '333 Rue de la Commune Ouest, Montréal, QC', [-73.5553, 45.5043]),
+      location: location(
+        20,
+        'Old Port of Montréal',
+        '333 Rue de la Commune Ouest, Montréal, QC',
+        [-73.5553, 45.5043],
+      ),
       comments: [comment(15, iris, 'Keep the waterfront route for a future trip.')],
     },
   ].map(({ trip, ...event }, index) => seedEvent(index + 9, trip._id, trip.timeZone, event));

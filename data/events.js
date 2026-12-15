@@ -35,39 +35,37 @@ export {
 export { buildTripDays } from './itineraryView.js';
 export { validateLocationInput, googleMapLinks, googleDirectionsLinks } from './googleMaps.js';
 
+export async function createEvent(tripId, actorId, body) {
+  const context = await getTripWriteContext(tripId, actorId);
+  const fields = activityFields(body, context.trip);
+  const eventsCol = context.db.collection('events');
+  const eventId = new ObjectId();
 
+  const confirmed = await eventsCol
+    .find({ tripId: context.trip._id, status: 'confirmed' })
+    .toArray();
+  const needsReschedule =
+    overlapIds({ _id: eventId, startTime: fields.startTime, endTime: fields.endTime }, confirmed)
+      .length > 0;
 
-export async function createEvent(tripId, actorId, body) { 
-    const context = await getTripWriteContext(tripId, actorId)
-    const fields = activityFields(body, context.trip);
-    const eventsCol = context.db.collection('events');
-    const eventId = new ObjectId();
+  const now = new Date();
+  await eventsCol.insertOne({
+    _id: eventId,
+    tripId: context.trip._id,
+    creatorId: context.actorId,
+    status: 'proposed',
+    needsReschedule,
+    ...fields,
+    forVotes: [],
+    againstVotes: [],
+    removeVotes: [],
+    comments: [],
+    createdAt: now,
+    updatedAt: now,
+  });
 
-    const confirmed = await eventsCol
-      .find({ tripId: context.trip._id, status: 'confirmed' })
-      .toArray();
-    const needsReschedule =
-      overlapIds({ _id: eventId, startTime: fields.startTime, endTime: fields.endTime }, confirmed)
-        .length > 0;
-
-    const now = new Date();
-    await eventsCol.insertOne({
-      _id: eventId,
-      tripId: context.trip._id,
-      creatorId: context.actorId,
-      status: 'proposed',
-      needsReschedule,
-      ...fields,
-      forVotes: [],
-      againstVotes: [],
-      removeVotes: [],
-      comments: [],
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    await writeLog(context, 'event.proposed', 'event', eventId, `Proposed "${fields.title}".`);
-    return eventDetail(context, String(eventId));
+  await writeLog(context, 'event.proposed', 'event', eventId, `Proposed "${fields.title}".`);
+  return eventDetail(context, String(eventId));
 }
 /** Creator or host edits a proposed activity. */
 export async function updateProposal(tripId, actorId, eventId, body) {
@@ -94,8 +92,10 @@ export async function updateProposal(tripId, actorId, eventId, body) {
     .find({ tripId: context.trip._id, status: 'confirmed' })
     .toArray();
   const needsReschedule =
-    overlapIds({ _id: existing._id, startTime: fields.startTime, endTime: fields.endTime }, confirmed)
-      .length > 0;
+    overlapIds(
+      { _id: existing._id, startTime: fields.startTime, endTime: fields.endTime },
+      confirmed,
+    ).length > 0;
 
   const timeChanged =
     fields.startTime.getTime() !== existing.startTime.getTime() ||

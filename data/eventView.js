@@ -83,10 +83,7 @@ export async function eventView(event, trip, actorId, context, detailed = false)
   const { db } = context;
   const confirmed =
     context.confirmed ??
-    (await db
-      .collection('events')
-      .find({ tripId: trip._id, status: 'confirmed' })
-      .toArray());
+    (await db.collection('events').find({ tripId: trip._id, status: 'confirmed' }).toArray());
   const comments = sortComments(event.comments);
   const profiles = await publicProfiles(
     [event.creatorId, ...(detailed ? comments.map((c) => c.authorId) : [])],
