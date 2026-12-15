@@ -17,7 +17,7 @@ const seedId = (group, number) =>
 export async function createSeedData() {
   const createdAt = new Date('2026-12-01T15:00:00Z');
   const updatedAt = new Date('2026-12-03T20:00:00Z');
-  const names = ['Alice', 'Ben', 'Cara', 'Drew', 'Erin', 'Finn'];
+  const names = ['Alice', 'Ben', 'Cara', 'Drew', 'Erin', 'Finn', 'Grace', 'Hugo', 'Iris'];
   const users = await Promise.all(
     names.map(async (name, index) => ({
       _id: seedId(1, index + 1),
@@ -29,7 +29,7 @@ export async function createSeedData() {
       updatedAt: createdAt,
     })),
   );
-  const [alice, ben, cara, drew, erin, finn] = users.map((user) => user._id);
+  const [alice, ben, cara, drew, erin, finn, grace, hugo, iris] = users.map((user) => user._id);
   const chicagoId = seedId(2, 1);
   const cancelledId = seedId(2, 2);
   const emptyId = seedId(2, 3);
@@ -53,7 +53,6 @@ export async function createSeedData() {
         { userId: drew, status: 'pending' },
         { userId: erin, status: 'rejected' },
       ],
-      revision: 0,
       createdAt,
       updatedAt,
     },
@@ -72,7 +71,6 @@ export async function createSeedData() {
         { userId: ben, status: 'accepted' },
         { userId: drew, status: 'pending' },
       ],
-      revision: 0,
       createdAt,
       updatedAt,
     },
@@ -87,7 +85,6 @@ export async function createSeedData() {
       status: 'active',
       hostId: cara,
       members: [{ userId: cara, status: 'accepted' }],
-      revision: 0,
       createdAt,
       updatedAt,
     },
@@ -148,7 +145,6 @@ export async function createSeedData() {
   ].map(({ aliceStatus, ...trip }) => ({
     timeZone: 'America/New_York',
     status: 'active',
-    revision: 0,
     createdAt,
     updatedAt,
     ...trip,
@@ -156,6 +152,57 @@ export async function createSeedData() {
       { userId: trip.hostId, status: 'accepted' },
       { userId: alice, status: aliceStatus },
     ],
+  }));
+
+  const seattle = {
+    _id: seedId(2, 9),
+    title: 'Seed: Seattle food and waterfront',
+    destination: 'Seattle, Washington',
+    details: 'Four travelers are confirmed. The group is deciding which stops to add.',
+    startDate: new Date('2027-08-13T00:00:00-07:00'),
+    endDate: new Date('2027-08-16T00:00:00-07:00'),
+    timeZone: 'America/Los_Angeles',
+    hostId: alice,
+    members: [
+      ...[alice, drew, grace, hugo].map((userId) => ({ userId, status: 'accepted' })),
+      { userId: iris, status: 'pending' },
+      { userId: erin, status: 'rejected' },
+    ],
+  };
+  const denver = {
+    _id: seedId(2, 10),
+    title: 'Seed: Denver and Red Rocks',
+    destination: 'Denver, Colorado',
+    details: 'A flight from Newark, a morning at Red Rocks, and a day in Denver.',
+    startDate: new Date('2027-08-20T00:00:00-06:00'),
+    endDate: new Date('2027-08-23T00:00:00-06:00'),
+    timeZone: 'America/Denver',
+    hostId: grace,
+    members: [
+      ...[grace, alice, finn].map((userId) => ({ userId, status: 'accepted' })),
+      { userId: ben, status: 'pending' },
+    ],
+  };
+  const montreal = {
+    _id: seedId(2, 11),
+    title: 'Seed: Cancelled Montréal getaway',
+    destination: 'Montréal, Québec',
+    details: 'The itinerary and earlier discussions remain visible to accepted members.',
+    startDate: new Date('2027-08-27T00:00:00-04:00'),
+    endDate: new Date('2027-08-29T00:00:00-04:00'),
+    timeZone: 'America/Toronto',
+    status: 'cancelled',
+    hostId: erin,
+    members: [
+      ...[erin, alice, iris].map((userId) => ({ userId, status: 'accepted' })),
+      { userId: drew, status: 'pending' },
+    ],
+  };
+  const additionalTrips = [seattle, denver, montreal].map((trip) => ({
+    status: 'active',
+    createdAt,
+    updatedAt,
+    ...trip,
   }));
 
   // No invented Google place IDs: coordinate links work until a real placeId is imported.
@@ -170,6 +217,23 @@ export async function createSeedData() {
     authorId,
     comment: text,
     createdAt: new Date('2026-12-02T18:00:00Z'),
+  });
+  const seedEvent = (number, tripId, timeZone, event) => ({
+    _id: seedId(3, number),
+    tripId,
+    startTimeZone: timeZone,
+    endTimeZone: timeZone,
+    price: '',
+    notes: '',
+    status: 'proposed',
+    needsReschedule: false,
+    forVotes: [],
+    againstVotes: [],
+    removeVotes: [],
+    comments: [],
+    createdAt,
+    updatedAt,
+    ...event,
   });
 
   const events = [
@@ -294,23 +358,147 @@ export async function createSeedData() {
       location: location(8, 'Boston Common', '139 Tremont St, Boston, MA', [-71.0656, 42.355]),
       comments: [comment(5, ben, 'This discussion should remain readable after cancellation.')],
     },
-  ].map((event, index) => ({
-    _id: seedId(3, index + 1),
-    tripId: chicagoId,
-    startTimeZone: 'America/Chicago',
-    endTimeZone: 'America/Chicago',
-    price: '',
-    notes: '',
-    status: 'proposed',
-    needsReschedule: false,
-    forVotes: [],
-    againstVotes: [],
-    removeVotes: [],
-    comments: [],
-    createdAt,
-    updatedAt,
-    ...event,
-  }));
+  ].map((event, index) => seedEvent(index + 1, chicagoId, 'America/Chicago', event));
+
+  const additionalEvents = [
+    {
+      trip: seattle,
+      title: 'Breakfast at Pike Place Market',
+      creatorId: alice,
+      startTime: new Date('2027-08-13T09:30:00-07:00'),
+      endTime: new Date('2027-08-13T11:00:00-07:00'),
+      status: 'confirmed',
+      categories: ['food'],
+      price: 'USD 15 per person',
+      location: location(9, 'Pike Place Market', '85 Pike St, Seattle, WA', [-122.3421, 47.6097]),
+      comments: [comment(6, grace, 'Meet at the public market sign.')],
+    },
+    {
+      trip: seattle,
+      title: 'Seattle Aquarium visit',
+      creatorId: drew,
+      startTime: new Date('2027-08-13T11:00:00-07:00'),
+      endTime: new Date('2027-08-13T12:30:00-07:00'),
+      status: 'confirmed',
+      categories: ['culture'],
+      removeVotes: [drew, grace],
+      location: location(10, 'Seattle Aquarium', '1483 Alaskan Way, Seattle, WA', [-122.3424, 47.6074]),
+      comments: [comment(7, drew, 'Could we leave this time open for the waterfront?')],
+    },
+    {
+      trip: seattle,
+      title: 'Picnic at Gas Works Park',
+      creatorId: hugo,
+      startTime: new Date('2027-08-14T12:00:00-07:00'),
+      endTime: new Date('2027-08-14T13:00:00-07:00'),
+      status: 'confirmed',
+      categories: ['food', 'outdoors'],
+      location: location(11, 'Gas Works Park', '2101 N Northlake Way, Seattle, WA', [-122.3344, 47.6456]),
+      comments: [comment(8, hugo, 'Bring a blanket if you have room.')],
+    },
+    {
+      trip: seattle,
+      title: 'Space Needle observation deck',
+      creatorId: grace,
+      startTime: new Date('2027-08-14T15:00:00-07:00'),
+      endTime: new Date('2027-08-14T16:00:00-07:00'),
+      categories: ['culture'],
+      forVotes: [alice, grace],
+      againstVotes: [drew],
+      location: location(12, 'Space Needle', '400 Broad St, Seattle, WA', [-122.3493, 47.6205]),
+      comments: [comment(9, grace, 'We could buy timed tickets after the group decides.')],
+    },
+    {
+      trip: seattle,
+      title: 'Seattle Art Museum morning visit',
+      creatorId: drew,
+      startTime: new Date('2027-08-13T10:30:00-07:00'),
+      endTime: new Date('2027-08-13T11:30:00-07:00'),
+      categories: ['culture'],
+      needsReschedule: true,
+      location: location(13, 'Seattle Art Museum', '1300 1st Ave, Seattle, WA', [-122.3382, 47.6073]),
+      notes: 'This proposal overlaps both the market breakfast and the aquarium visit.',
+    },
+    {
+      trip: seattle,
+      title: 'Bainbridge Island ferry outing',
+      creatorId: hugo,
+      startTime: new Date('2027-08-15T10:30:00-07:00'),
+      endTime: new Date('2027-08-15T11:30:00-07:00'),
+      status: 'unconfirmed',
+      categories: ['transit', 'outdoors'],
+      location: location(14, 'Colman Dock', '801 Alaskan Way, Seattle, WA', [-122.3385, 47.6023]),
+      comments: [comment(10, alice, 'The group decided to keep Sunday free.')],
+    },
+    {
+      trip: denver,
+      title: 'Flight from Newark to Denver',
+      creatorId: grace,
+      startTime: new Date('2027-08-20T08:00:00-04:00'),
+      endTime: new Date('2027-08-20T10:25:00-06:00'),
+      startTimeZone: 'America/New_York',
+      status: 'confirmed',
+      categories: ['transit'],
+      location: location(15, 'Denver International Airport', '8500 Peña Blvd, Denver, CO', [-104.6737, 39.8561]),
+      comments: [comment(11, alice, 'I will meet you at baggage claim in Denver.')],
+    },
+    {
+      trip: denver,
+      title: 'Red Rocks morning walk',
+      creatorId: finn,
+      startTime: new Date('2027-08-21T09:00:00-06:00'),
+      endTime: new Date('2027-08-21T11:00:00-06:00'),
+      status: 'confirmed',
+      categories: ['outdoors'],
+      location: location(16, 'Red Rocks Park and Amphitheatre', '18300 W Alameda Pkwy, Morrison, CO', [-105.2057, 39.6654]),
+      notes: 'Bring water for the walk.',
+    },
+    {
+      trip: denver,
+      title: 'Breakfast at Denver Union Station',
+      creatorId: alice,
+      startTime: new Date('2027-08-22T08:30:00-06:00'),
+      endTime: new Date('2027-08-22T09:30:00-06:00'),
+      status: 'confirmed',
+      categories: ['food', 'transit'],
+      location: location(17, 'Denver Union Station', '1701 Wynkoop St, Denver, CO', [-105.0001, 39.7528]),
+      comments: [comment(12, finn, 'Let us meet in the Great Hall.')],
+    },
+    {
+      trip: denver,
+      title: 'Denver Botanic Gardens',
+      creatorId: grace,
+      startTime: new Date('2027-08-21T14:00:00-06:00'),
+      endTime: new Date('2027-08-21T16:00:00-06:00'),
+      categories: ['outdoors'],
+      forVotes: [grace],
+      againstVotes: [finn],
+      location: location(18, 'Denver Botanic Gardens', '1007 York St, Denver, CO', [-104.961, 39.7322]),
+      comments: [comment(13, finn, 'I would prefer an indoor activity after the morning walk.')],
+    },
+    {
+      trip: montreal,
+      title: 'Lunch at Jean-Talon Market',
+      creatorId: erin,
+      startTime: new Date('2027-08-27T11:30:00-04:00'),
+      endTime: new Date('2027-08-27T13:00:00-04:00'),
+      status: 'confirmed',
+      categories: ['food'],
+      location: location(19, 'Jean-Talon Market', '7070 Henri-Julien Ave, Montréal, QC', [-73.6157, 45.5362]),
+      comments: [comment(14, erin, 'We had planned to pick up lunch from the market stalls.')],
+    },
+    {
+      trip: montreal,
+      title: 'Old Port walk',
+      creatorId: iris,
+      startTime: new Date('2027-08-28T10:00:00-04:00'),
+      endTime: new Date('2027-08-28T12:00:00-04:00'),
+      status: 'confirmed',
+      categories: ['culture', 'outdoors'],
+      location: location(20, 'Old Port of Montréal', '333 Rue de la Commune Ouest, Montréal, QC', [-73.5553, 45.5043]),
+      comments: [comment(15, iris, 'Keep the waterfront route for a future trip.')],
+    },
+  ].map(({ trip, ...event }, index) => seedEvent(index + 9, trip._id, trip.timeZone, event));
 
   // Representative history, rather than a replay of every past ballot.
   const tripCreatedLog = (trip) => ({
@@ -322,9 +510,8 @@ export async function createSeedData() {
     message: 'Trip created.',
     createdAt,
   });
-  const logs = trips.map(tripCreatedLog);
-  for (const event of events) {
-    logs.push({
+  const eventLogs = (event) => [
+    {
       tripId: event.tripId,
       actorId: event.creatorId,
       action: 'event.proposed',
@@ -332,20 +519,21 @@ export async function createSeedData() {
       targetId: event._id,
       message: 'Activity proposed.',
       createdAt: new Date('2026-12-01T16:00:00Z'),
-    });
-    for (const entry of event.comments) {
-      logs.push({
-        tripId: event.tripId,
-        actorId: entry.authorId,
-        action: 'comment.added',
-        targetType: 'comment',
-        targetId: entry._id,
-        message: 'Comment added.',
-        createdAt: entry.createdAt,
-      });
-    }
-  }
-  logs.push(
+    },
+    ...event.comments.map((entry) => ({
+      tripId: event.tripId,
+      actorId: entry.authorId,
+      action: 'comment.added',
+      targetType: 'comment',
+      targetId: entry._id,
+      message: 'Comment added.',
+      createdAt: entry.createdAt,
+    })),
+  ];
+
+  const logs = [
+    ...trips.map(tripCreatedLog),
+    ...events.flatMap(eventLogs),
     {
       tripId: chicagoId,
       actorId: alice,
@@ -394,15 +582,49 @@ export async function createSeedData() {
       targetId: cancelledId,
       message: 'Trip cancelled.',
     },
-  );
+    ...aliceTrips.map(tripCreatedLog),
 
-  // Append new history so previously seeded log IDs keep their meaning.
-  logs.push(...aliceTrips.map(tripCreatedLog));
+    // Append new history so previously seeded log IDs keep their meaning.
+    ...additionalTrips.map(tripCreatedLog),
+    ...additionalEvents.flatMap(eventLogs),
+    {
+      tripId: seattle._id,
+      actorId: alice,
+      action: 'invitation.sent',
+      targetType: 'invitation',
+      targetId: iris,
+      message: 'Invitation sent.',
+    },
+    {
+      tripId: seattle._id,
+      actorId: erin,
+      action: 'invitation.rejected',
+      targetType: 'invitation',
+      targetId: erin,
+      message: 'Invitation declined.',
+    },
+    {
+      tripId: denver._id,
+      actorId: grace,
+      action: 'invitation.sent',
+      targetType: 'invitation',
+      targetId: ben,
+      message: 'Invitation sent.',
+    },
+    {
+      tripId: montreal._id,
+      actorId: erin,
+      action: 'trip.cancelled',
+      targetType: 'trip',
+      targetId: montreal._id,
+      message: 'Trip cancelled.',
+    },
+  ];
 
   return {
     users,
-    trips: [...trips, ...aliceTrips],
-    events,
+    trips: [...trips, ...aliceTrips, ...additionalTrips],
+    events: [...events, ...additionalEvents],
     logs: logs.map((log, index) => ({
       _id: seedId(6, index + 1),
       createdAt: updatedAt,

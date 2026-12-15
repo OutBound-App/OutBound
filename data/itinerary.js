@@ -6,7 +6,7 @@ import { googleMapLinks } from './googleMaps.js';
 import { validateConfirmedPatch } from './itineraryValidation.js';
 import { buildTripDays, getTripEndExclusive, formatItineraryEvent } from './itineraryView.js';
 import { writeLog } from './logs.js';
-import { readTrip, requireHost, withTripMutation } from './trips.js';
+import { readTrip, requireHost, getTripWriteContext } from './trips.js';
 
 function hasMaterialChange(existing, updates) {
   for (const [key, nextVal] of Object.entries(updates)) {
@@ -144,118 +144,116 @@ export async function getItineraryPageData(tripId, actorId, trip, filters = {}) 
  * Host-only edit on a confirmed itinerary activity.
  */
 export async function editConfirmedEvent(tripId, actorId, eventId, body) {
-  return withTripMutation(tripId, actorId, async (context) => {
-    requireHost(context.trip, actorId);
+  const context = await getTripWriteContext(tripId, actorId);
+  requireHost(context.trip, actorId);
 
-    const existing = await findEvent(context, eventId);
-    if (existing.status !== 'confirmed') {
-      fail(409, 'EVENT_STAGE_CHANGED', 'Only confirmed itinerary activities can be edited here.');
-    }
+  const existing = await findEvent(context, eventId);
+  if (existing.status !== 'confirmed') {
+    fail(409, 'EVENT_STAGE_CHANGED', 'Only confirmed itinerary activities can be edited here.');
+  }
 
-    const updates = validateConfirmedPatch(body, context.trip, existing);
-    const eventsCol = context.db.collection('events');
+  const updates = validateConfirmedPatch(body, context.trip, existing);
+  const eventsCol = context.db.collection('events');
 
-    const otherConfirmed = await eventsCol
+  const otherConfirmed = await eventsCol
+    .find({
+      tripId: context.trip._id,
+      status: 'confirmed',
+      _id: { $ne: existing._id },
+    })
+    .toArray();
+
+  const candidate = {
+    _id: existing._id,
+    startTime: updates.startTime ?? existing.startTime,
+    endTime: updates.endTime ?? existing.endTime,
+  };
+
+  if (overlapIds(candidate, otherConfirmed).length > 0) {
+    fail(409, 'TIME_CONFLICT', 'Confirmed activities cannot overlap.');
+  }
+
+  const material = hasMaterialChange(existing, updates);
+  const now = new Date();
+  const setFields = { ...updates, updatedAt: now };
+  if (material) {
+    setFields.removeVotes = [];
+  }
+
+  await eventsCol.updateOne({ _id: existing._id }, { $set: setFields });
+
+  if (material && (updates.startTime || updates.endTime)) {
+    const proposals = await eventsCol
       .find({
         tripId: context.trip._id,
-        status: 'confirmed',
-        _id: { $ne: existing._id },
+        status: 'proposed',
+        needsReschedule: { $ne: true },
       })
       .toArray();
+    const conflictedIds = proposals
+      .filter((proposal) => overlapIds(proposal, [candidate]).length > 0)
+      .map((proposal) => proposal._id);
 
-    const candidate = {
-      _id: existing._id,
-      startTime: updates.startTime ?? existing.startTime,
-      endTime: updates.endTime ?? existing.endTime,
-    };
-
-    if (overlapIds(candidate, otherConfirmed).length > 0) {
-      fail(409, 'TIME_CONFLICT', 'Confirmed activities cannot overlap.');
-    }
-
-    const material = hasMaterialChange(existing, updates);
-    const now = new Date();
-    const setFields = { ...updates, updatedAt: now };
-    if (material) {
-      setFields.removeVotes = [];
-    }
-
-    await eventsCol.updateOne({ _id: existing._id }, { $set: setFields });
-
-    if (material && (updates.startTime || updates.endTime)) {
-      const proposals = await eventsCol
-        .find({
-          tripId: context.trip._id,
-          status: 'proposed',
-          needsReschedule: { $ne: true },
-        })
-        .toArray();
-      const conflictedIds = proposals
-        .filter((proposal) => overlapIds(proposal, [candidate]).length > 0)
-        .map((proposal) => proposal._id);
-
-      if (conflictedIds.length > 0) {
-        await eventsCol.updateMany(
-          { _id: { $in: conflictedIds } },
-          { $set: { needsReschedule: true, updatedAt: now } },
+    if (conflictedIds.length > 0) {
+      await eventsCol.updateMany(
+        { _id: { $in: conflictedIds } },
+        { $set: { needsReschedule: true, updatedAt: now } },
+      );
+      for (const proposalId of conflictedIds) {
+        await writeLog(
+          context,
+          'event.reschedule_required',
+          'event',
+          proposalId,
+          'Time now clashes with a confirmed activity.',
         );
-        for (const proposalId of conflictedIds) {
-          await writeLog(
-            context,
-            'event.reschedule_required',
-            'event',
-            proposalId,
-            'Time now clashes with a confirmed activity.',
-          );
-        }
       }
     }
+  }
 
-    if (material) {
-      await writeLog(
-        context,
-        'event.edited',
-        'event',
-        existing._id,
-        'Host updated confirmed activity.',
-      );
-    }
+  if (material) {
+    await writeLog(
+      context,
+      'event.edited',
+      'event',
+      existing._id,
+      'Host updated confirmed activity.',
+    );
+  }
 
-    return eventDetail(context, eventId);
-  });
+  return eventDetail(context, eventId);
 }
 
 /**
  * Host-only direct removal of a confirmed itinerary activity.
  */
 export async function removeConfirmedEvent(tripId, actorId, eventId) {
-  return withTripMutation(tripId, actorId, async (context) => {
-    requireHost(context.trip, actorId);
+  const context = await getTripWriteContext(tripId, actorId);
+  requireHost(context.trip, actorId);
 
-    const existing = await findEvent(context, eventId);
-    if (existing.status !== 'confirmed') {
-      fail(409, 'EVENT_STAGE_CHANGED', 'Only confirmed itinerary activities can be removed here.');
-    }
+  const existing = await findEvent(context, eventId);
+  if (existing.status !== 'confirmed') {
+    fail(409, 'EVENT_STAGE_CHANGED', 'Only confirmed itinerary activities can be removed here.');
+  }
 
-    await context.db.collection('events').updateOne(
-      { _id: existing._id },
-      {
-        $set: {
-          status: 'unconfirmed',
-          forVotes: [],
-          againstVotes: [],
-          removeVotes: [],
-          updatedAt: new Date(),
-        },
+  await context.db.collection('events').updateOne(
+    { _id: existing._id },
+    {
+      $set: {
+        status: 'unconfirmed',
+        forVotes: [],
+        againstVotes: [],
+        removeVotes: [],
+        updatedAt: new Date(),
       },
-    );
+    },
+  );
 
-    await writeLog(
-      context,
-      'event.removed_by_host',
-      'event',
-      existing._id,
-      'Host removed confirmed activity.',
-    );
-  });
+  await writeLog(
+    context,
+    'event.removed_by_host',
+    'event',
+    existing._id,
+    'Host removed confirmed activity.',
+  );
 }

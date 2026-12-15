@@ -1,5 +1,4 @@
 // Use the existing collection functions.
-// TODO: Run all event writes in withTripMutation; reuse {db,session,trip,actorId}.
 
 // Reading, voting and comments are in their own files. Import them from here as before.
 export {
@@ -35,14 +34,14 @@ export async function createEvent(tripId, actorId, body) {
   // TODO: Build the event; set tripId, creatorId and proposed status on the server.
   // TODO: Set needsReschedule, empty vote/comment arrays and timestamps.
   // TODO: Save location name/address/placeId and GeoJSON Point [lng,lat]; address/placeId are optional.
-  // TODO: In withTripMutation, flag confirmed overlaps and log event.proposed. Do not auto-vote.
+  // TODO: Flag confirmed overlaps and log event.proposed. Do not auto-vote.
 }
 
-/** Creator or host edits a proposed activity in withTripMutation. */
+/** Creator or host edits a proposed activity. */
 export async function updateProposal(tripId, actorId, eventId, body) {
   // TODO: Allow the creator or host to edit proposal fields only.
   // TODO: Clear needsReschedule and add votes only after a real start/end change to a free slot.
-  // TODO: Log event.edited and update voting in the same transaction.
+  // TODO: Log event.edited and update voting after saving the edit.
 }
 
 // Input validation.

@@ -4,7 +4,7 @@ import { fail } from '../helpers.js';
 import { acceptedIds, cleanVotes, overlapIds } from './eventRules.js';
 import { eventDetail, findEvent } from './eventView.js';
 import { writeLog } from './logs.js';
-import { withTripMutation } from './trips.js';
+import { getTripWriteContext } from './trips.js';
 
 const noVotes = () => ({ forVotes: [], againstVotes: [], removeVotes: [] });
 
@@ -16,14 +16,13 @@ const noVotes = () => ({ forVotes: [], againstVotes: [], removeVotes: [] });
  *   the fresh activity.
  */
 async function withBallot(tripId, actorId, eventId, expectedStatus, stage, change) {
-  return withTripMutation(tripId, actorId, async (context) => {
-    const event = await findEvent(context, eventId);
-    if (expectedStatus !== stage || event.status !== stage) {
-      fail(409, 'EVENT_STAGE_CHANGED', 'This activity has moved on. Reload and try again.');
-    }
-    await change(context, event);
-    return eventDetail(context, eventId);
-  });
+  const context = await getTripWriteContext(tripId, actorId);
+  const event = await findEvent(context, eventId);
+  if (expectedStatus !== stage || event.status !== stage) {
+    fail(409, 'EVENT_STAGE_CHANGED', 'This activity has moved on. Reload and try again.');
+  }
+  await change(context, event);
+  return eventDetail(context, eventId);
 }
 
 /**
@@ -171,16 +170,15 @@ export async function withdrawRemoveVote(tripId, actorId, eventId, expectedStatu
  * @description Recount the trip's activities after a vote or a change of members.
  *   Proposals are handled oldest first, so the first one to pass takes the time slot.
  *   A confirmed activity only comes off when its ID is passed in by a removal vote.
- *   trips.js still calls this from its own transaction, so pass its session through.
  */
 export async function reconcileRounds(context, removalBallotEventId = null) {
-  const { session, trip } = context;
+  const { trip } = context;
   const db = context.db ?? (await dbConnection());
   const events = db.collection('events');
   const accepted = acceptedIds(trip);
   const needed = Math.floor(accepted.size / 2) + 1;
   const open = await events
-    .find({ tripId: trip._id, status: { $in: ['proposed', 'confirmed'] } }, { session })
+    .find({ tripId: trip._id, status: { $in: ['proposed', 'confirmed'] } })
     .sort({ createdAt: 1, _id: 1 })
     .toArray();
 
@@ -239,7 +237,7 @@ export async function reconcileRounds(context, removalBallotEventId = null) {
 
   const updatedAt = new Date();
   for (const [event, fields] of changes) {
-    await events.updateOne({ _id: event._id }, { $set: { ...fields, updatedAt } }, { session });
+    await events.updateOne({ _id: event._id }, { $set: { ...fields, updatedAt } });
   }
   for (const [action, eventId, message] of logs) {
     await writeLog(context, action, 'event', eventId, message);

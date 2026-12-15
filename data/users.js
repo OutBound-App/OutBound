@@ -76,7 +76,7 @@ export const authenticateUser = async (email, password) => {
 };
 
 export const getPublicUsers = async (userIds, context) => {
-  // TODO: Fetch _id/username with users(); reuse context.session if provided.
+  // TODO: Fetch _id/username with users().
   // TODO: Return {id,username}; use a fallback for deleted accounts.
 };
 export const publicUser = (user) => {

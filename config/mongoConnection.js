@@ -16,5 +16,5 @@ const closeConnection = async () => {
   await _connection.close();
 };
 
-// Reuse this client for transactions after awaiting dbConnection().
+// Reuse this client for the Express session store after awaiting dbConnection().
 export { dbConnection, closeConnection, _connection as client };

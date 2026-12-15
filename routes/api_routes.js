@@ -182,7 +182,7 @@ router.route('/invitations').get(needUser, async (req, res, next) => {
 });
 
 router.route('/trips/:t/invitation').patch(needUser, async (req, res, next) => {
-  // Own pending invite, {decision}: call trips.respondToInvitation; return 200 {data:{membership,tripRevision}}.
+  // Own pending invite, {decision}: call trips.respondToInvitation; return 200 {data:{membership}}.
   try {
     const response = await trips.respondToInvitation(req.params.t, req.session.user._id, req.body);
     return res.status(200).json({ data: response });

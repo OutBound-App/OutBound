@@ -14,10 +14,10 @@ const statusNames = ['proposed', 'confirmed', 'unconfirmed'];
  * @date 2026-12-12 09:30
  * @description Find one activity that really belongs to this trip, or answer 404.
  */
-export async function findEvent({ db, session, trip }, eventId) {
+export async function findEvent({ db, trip }, eventId) {
   const event = await db
     .collection('events')
-    .findOne({ _id: parseObjectId(eventId, 'eventId'), tripId: trip._id }, { session });
+    .findOne({ _id: parseObjectId(eventId, 'eventId'), tripId: trip._id });
   if (!event) fail(404, 'NOT_FOUND', 'Activity not found.');
   return event;
 }
@@ -28,11 +28,11 @@ export async function findEvent({ db, session, trip }, eventId) {
  * @description Look up usernames in one query. Only id and username ever leave here.
  *   Switch to users.getPublicUsers once the account code has it.
  */
-export async function publicProfiles(userIds, { db, session }) {
+export async function publicProfiles(userIds, { db }) {
   const ids = [...new Map(userIds.map((id) => [String(id), id])).values()];
   const found = await db
     .collection('users')
-    .find({ _id: { $in: ids } }, { session, projection: { username: 1 } })
+    .find({ _id: { $in: ids } }, { projection: { username: 1 } })
     .toArray();
   const names = new Map(found.map((user) => [String(user._id), user.username]));
 
@@ -80,12 +80,12 @@ export function sortComments(comments = []) {
  *   Check access before calling this.
  */
 export async function eventView(event, trip, actorId, context, detailed = false) {
-  const { db, session } = context;
+  const { db } = context;
   const confirmed =
     context.confirmed ??
     (await db
       .collection('events')
-      .find({ tripId: trip._id, status: 'confirmed' }, { session })
+      .find({ tripId: trip._id, status: 'confirmed' })
       .toArray());
   const comments = sortComments(event.comments);
   const profiles = await publicProfiles(
@@ -159,13 +159,12 @@ export async function eventView(event, trip, actorId, context, detailed = false)
 /**
  * @author tianyi
  * @date 2026-12-12 09:30
- * @description The {event, tripRevision} answer used by every single activity request.
+ * @description The { event } response used by individual activity requests.
  */
 export async function eventDetail(context, eventId) {
   const event = await findEvent(context, eventId);
   return {
     event: await eventView(event, context.trip, context.actorId, context, true),
-    tripRevision: context.trip.revision ?? 0,
   };
 }
 
