@@ -224,7 +224,7 @@ router
   .get(needUser, async (req, res) => {
     // One activity with votes and comments.
     try {
-      const data = await events.createEvent(req.params.t, req.session.user._id, req.body);
+      const data = await events.getEvent(req.params.t, req.session.user._id, req.params.e);
       return res.status(201).json({ data });
     } catch (error) {
       return returnError(error, res);
@@ -233,7 +233,7 @@ router
   .patch(needUser, async (req, res, next) => {
     // TODO: Active proposal creator/host: call events.updateProposal; return 200 {data:EventDetail}. 
     try {
-      const data = await events.updateProposal(req.params.t, req.session.user._id, req.body);
+      const data = await events.updateProposal(req.params.t, req.session.user._id, req.params.e, req.body);
       return res.status(201).json({ data });
     } catch (error) {
       return returnError(error, res);
