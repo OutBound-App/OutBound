@@ -15,6 +15,7 @@ import { eventDetail } from './eventView.js';
 import { validateLocationInput } from './googleMaps.js';
 import { writeLog } from './logs.js';
 import { getTripWriteContext } from './trips.js';
+import { activityFields } from './eventsValidation.js';
 
 export {
   getEvent,
@@ -90,41 +91,7 @@ function validateCategories(value) {
   return cleaned;
 }
 
-export function activityFields(body, trip) {
-  if (!isPlainObject(body)) {
-    fail(400, 'VALIDATION_ERROR', 'Request body must be a JSON object.');
-  }
-  validateAllowedFields(body, CREATE_EVENT_FIELDS);
 
-  const title = validateTextField(body, 'title', 100, true);
-  const price = validateTextField(body, 'price', 100, false);
-  const notes = validateTextField(body, 'notes', 2000, false);
-  const startTime = validateOffsetInstant(body.startTime, 'startTime');
-  const endTime = validateOffsetInstant(body.endTime, 'endTime');
-  const startTimeZone = validateZone(body.startTimeZone, 'startTimeZone');
-  const endTimeZone = validateZone(body.endTimeZone, 'endTimeZone');
-  const categories = validateCategories(body.categories);
-  const location = { _id: new ObjectId(), ...validateLocationInput(body.location) };
-
-  if (startTime >= endTime) {
-    invalidField('endTime', 'End time must be after start time.');
-  }
-  if (startTime < trip.startDate || endTime > trip.endDate) {
-    fail(409, 'EVENT_OUTSIDE_TRIP', 'Activity times must fall within the trip dates.');
-  }
-
-  return {
-    title,
-    price,
-    notes,
-    startTime,
-    endTime,
-    startTimeZone,
-    endTimeZone,
-    categories,
-    location,
-  };
-}
 
 export async function createEvent(tripId, actorId, body) { 
     const context = await getTripWriteContext(tripId, actorId)
@@ -166,7 +133,6 @@ export async function updateProposal(tripId, actorId, eventId, body) {
   const context = await getTripWriteContext(tripId, actorId)
   const fields = activityFields(body, context.trip);
   const eventsCol = context.db.collection('events');
-  const eventId = new ObjectId();
 
   const confirmed = await eventsCol
     .find({ tripId: context.trip._id, status: 'confirmed' })
@@ -175,8 +141,7 @@ export async function updateProposal(tripId, actorId, eventId, body) {
     overlapIds({ _id: eventId, startTime: fields.startTime, endTime: fields.endTime }, confirmed)
       .length > 0;
 
-  
-  const updateInfo = eventCollection.findOneAndUpdate(
+  const updateInfo = eventsCol.findOneAndUpdate(
     { creatorId: actorId },
     { tripId: tripId },
     { eventId: eventId },

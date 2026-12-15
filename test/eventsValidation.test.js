@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityFields } from '../data/events.js';
+import { activityFields } from '../data/eventsValidation.js';
 
 const trip = {
   startDate: new Date('2027-06-10T05:00:00.000Z'),
