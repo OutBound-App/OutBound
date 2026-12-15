@@ -226,8 +226,10 @@ router
     const data = await events.getEvent(req.params.t, req.session.user._id, req.params.e);
     return res.json({ data });
   })
-  .patch(async (req, res, next) => {
-    // TODO: Active proposal creator/host: call events.updateProposal; return 200 {data:EventDetail}.
+  .patch(needUser, async (req, res, next) => {
+    // TODO: Active proposal creator/host: call events.updateProposal; return 200 {data:EventDetail}. 
+    const data = await events.updateProposal(req.params.t, req.session.user._id, req.params.e) 
+    return res.json({ data })
   });
 
 /**
