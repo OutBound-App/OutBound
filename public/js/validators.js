@@ -24,7 +24,7 @@ function checkUsername(username) {
 }
 
 function checkPassword(password) {
-  password = validateNonEmptyString(password, 'password');
+  password = validateString(password, 'password');
   validateStringLength(password, 8, 100, 'password');
   if (!/[0-9]/.test(password)) throw 'password must contain at least one number';
   if (!/[a-zA-Z]/.test(password)) throw 'password must contain at least one letter';
