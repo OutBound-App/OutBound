@@ -10,7 +10,6 @@ const categoryNames = ['food', 'transit', 'lodging', 'culture', 'outdoors', 'oth
 const statusNames = ['proposed', 'confirmed', 'unconfirmed'];
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description Find one activity that really belongs to this trip, or answer 404.
  */
@@ -23,7 +22,6 @@ export async function findEvent({ db, trip }, eventId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description Look up usernames in one query. Only id and username ever leave here.
  *   Switch to users.getPublicUsers once the account code has it.
@@ -45,7 +43,6 @@ export async function publicProfiles(userIds, { db }) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description One comment as the reader sees it. Only its author gets canDelete.
  */
@@ -62,7 +59,6 @@ export function commentView(comment, profiles, trip, actorId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description Comments oldest first.
  */
@@ -73,7 +69,6 @@ export function sortComments(comments = []) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description Build the response for one activity: who made it, the vote, clashes
  *   and which buttons this person gets. Detail also carries comments and voter IDs.
@@ -157,7 +152,6 @@ export async function eventView(event, trip, actorId, context, detailed = false)
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description The { event } response used by individual activity requests.
  */
@@ -169,7 +163,6 @@ export async function eventDetail(context, eventId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description Full activity for an accepted member. Cancelled trips can still be read.
  */
@@ -179,7 +172,6 @@ export async function getEvent(tripId, actorId, eventId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description Turn day, category and creator filters into a Mongo query for confirmed
  *   activities. A day runs from midnight to midnight in the trip's own time zone.
@@ -216,7 +208,6 @@ export function scheduleFilter(trip, filters = {}, dayRequired = false) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:30
  * @description Activity list for a trip. Without a status you get proposed and confirmed.
  */

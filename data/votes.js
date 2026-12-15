@@ -9,7 +9,6 @@ import { getTripWriteContext } from './trips.js';
 const noVotes = () => ({ forVotes: [], againstVotes: [], removeVotes: [] });
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description Shared steps for the four vote actions: check the trip, load the
  *   activity, make sure it is still in the stage the page showed, then answer with
@@ -26,7 +25,6 @@ async function withBallot(tripId, actorId, eventId, expectedStatus, stage, chang
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description Apply one $addToSet / $pull change to an activity's vote lists.
  */
@@ -37,7 +35,6 @@ async function saveVotes({ db }, event, update) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description The actor's user ID as it is stored on the trip.
  */
@@ -46,7 +43,6 @@ function voterId({ trip, actorId }) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description True if this person is in the vote list.
  */
@@ -55,7 +51,6 @@ function votedIn(votes, actorId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description Vote yes or no on a proposal. Voting again just swaps your old choice.
  */
@@ -91,7 +86,6 @@ export async function castAddVote(tripId, actorId, eventId, choice, expectedStat
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description Take back your yes or no. Still allowed while the proposal needs a new time.
  */
@@ -119,7 +113,6 @@ export async function withdrawAddVote(tripId, actorId, eventId, expectedStatus) 
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description Vote to take a confirmed activity off the plan. Voting again is allowed,
  *   which matters after someone leaves and the bar drops.
@@ -142,7 +135,6 @@ export async function castRemoveVote(tripId, actorId, eventId, expectedStatus) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description Take back your removal vote. This never removes anything.
  */
@@ -165,7 +157,6 @@ export async function withdrawRemoveVote(tripId, actorId, eventId, expectedStatu
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:35
  * @description Recount the trip's activities after a vote or a change of members.
  *   Proposals are handled oldest first, so the first one to pass takes the time slot.

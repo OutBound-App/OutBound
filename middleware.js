@@ -45,7 +45,6 @@ const getSessionUser = async (userId) => {
 };
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:20
  * @description Give every session a CSRF token and hand it to the templates.
  */
@@ -58,7 +57,6 @@ export const sessionContext = (req, res, next) => {
 };
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:20
  * @description Stop writes that do not carry the token from this session.
  *   Pages send it in the X-CSRF-Token header, plain forms in a _csrf field.
@@ -84,7 +82,6 @@ export const csrfGuard = (req, res, next) => {
 };
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:20
  * @description Last stop for errors: JSON for /api, the error page for everything else.
  *   Anything unexpected gets logged here and hidden from the user.

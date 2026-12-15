@@ -2,10 +2,8 @@
 
 // Reading, voting and comments are in their own files. Import them from here as before.
 import { ObjectId } from 'mongodb';
-import { fail } from '../helpers.js';
 import { overlapIds } from './eventRules.js';
-import { eventDetail, findEvent } from './eventView.js';
-import { reconcileRounds } from './votes.js';
+import { eventDetail } from './eventView.js';
 import { writeLog } from './logs.js';
 import { getTripWriteContext } from './trips.js';
 import { activityFields } from './eventsValidation.js';
@@ -71,14 +69,11 @@ export async function createEvent(tripId, actorId, body) {
     await writeLog(context, 'event.proposed', 'event', eventId, `Proposed "${fields.title}".`);
     return eventDetail(context, String(eventId));
 }
-/**
- * @author tianyi
- * @date 2026-12-15 10:30
- * @description Creator or host edits a proposed activity. Votes and the reschedule
- *   flag only reset when the start or end really moved to a free slot, so fixing a
- *   typo in the title does not wipe anyone's vote.
- */
+/** Creator or host edits a proposed activity. */
 export async function updateProposal(tripId, actorId, eventId, body) {
+  // TODO: Allow the creator or host to edit proposal fields only.
+  // TODO: Clear needsReschedule and add votes only after a real start/end change to a free slot.
+  // TODO: Log event.edited and update voting in the same transaction.
   const context = await getTripWriteContext(tripId, actorId);
   const existing = await findEvent(context, eventId);
   if (existing.status !== 'proposed') {
@@ -98,7 +93,7 @@ export async function updateProposal(tripId, actorId, eventId, body) {
   const confirmed = await eventsCol
     .find({ tripId: context.trip._id, status: 'confirmed' })
     .toArray();
-  const clashes =
+  const needsReschedule =
     overlapIds({ _id: existing._id, startTime: fields.startTime, endTime: fields.endTime }, confirmed)
       .length > 0;
 
@@ -106,26 +101,21 @@ export async function updateProposal(tripId, actorId, eventId, body) {
     fields.startTime.getTime() !== existing.startTime.getTime() ||
     fields.endTime.getTime() !== existing.endTime.getTime();
 
-  // A clash always flags it. A free slot only clears the flag if the time was changed.
   const setFields = {
     ...fields,
-    needsReschedule: clashes || (existing.needsReschedule && !timeChanged),
+    needsReschedule,
     updatedAt: new Date(),
   };
-  if (timeChanged && !clashes) {
+  if (timeChanged && !needsReschedule) {
     setFields.forVotes = [];
     setFields.againstVotes = [];
   }
 
-  const result = await eventsCol.updateOne(
+  await eventsCol.updateOne(
     { _id: existing._id, tripId: context.trip._id, status: 'proposed' },
     { $set: setFields },
   );
-  if (result.matchedCount === 0) {
-    fail(409, 'EVENT_STAGE_CHANGED', 'This activity has moved on. Reload and try again.');
-  }
 
-  await reconcileRounds(context);
   await writeLog(context, 'event.edited', 'event', existing._id, `Edited "${fields.title}".`);
   return eventDetail(context, String(existing._id));
 }

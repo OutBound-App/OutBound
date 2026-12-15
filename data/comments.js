@@ -7,7 +7,6 @@ import { writeLog } from './logs.js';
 import { readTrip, getTripWriteContext } from './trips.js';
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:40
  * @description The discussion under one activity, oldest first. Old and cancelled
  *   activities stay readable.
@@ -28,7 +27,6 @@ export async function listComments(tripId, actorId, eventId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:40
  * @description Post a comment on a proposed or confirmed activity.
  */
@@ -62,7 +60,6 @@ export async function addComment(tripId, actorId, eventId, body) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:40
  * @description Delete your own comment. The host cannot delete other people's.
  */

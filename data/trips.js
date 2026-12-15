@@ -575,7 +575,6 @@ export const requireActive = (trip) => {
 };
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:20
  * @description Load an active trip for an accepted member before an activity write.
  */
