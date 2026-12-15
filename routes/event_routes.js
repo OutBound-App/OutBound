@@ -70,6 +70,8 @@ router.route('/trips/:t/events/:e').get(requireAuthentication, async (req, res) 
     ...tripDetail,
     title: event.title,
     event: forDisplay(event),
+    mapsKey: googleMapsKey,
+    mapId: googleMapsMapId,
   });
 });
 

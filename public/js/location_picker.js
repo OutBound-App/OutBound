@@ -18,9 +18,11 @@ window.initLocationPicker = async function (opts = {}) {
   let marker = null;
   let useAdvancedMarker = false;
 
-  const latInput = document.getElementById('editLat');
-  const lngInput = document.getElementById('editLng');
-  const placeIdInput = document.getElementById('editPlaceId');
+  const latInput = document.getElementById(opts.latId || 'editLat');
+  const lngInput = document.getElementById(opts.lngId || 'editLng');
+  const placeIdInput = document.getElementById(opts.placeId || 'editPlaceId');
+  const nameInput = document.getElementById(opts.nameId || 'editLocationName');
+  const addressInput = document.getElementById(opts.addressId || 'editLocationAddress');
 
   function readValidCoords() {
     const latRaw = latInput?.value.trim() ?? '';
@@ -118,10 +120,10 @@ window.initLocationPicker = async function (opts = {}) {
         fields: ['id', 'displayName', 'formattedAddress', 'location'],
       });
 
-      if (place.displayName) {
-        document.getElementById('editLocationName').value = place.displayName;
+      if (place.displayName && nameInput) {
+        nameInput.value = place.displayName;
       }
-      document.getElementById('editLocationAddress').value = place.formattedAddress || '';
+      if (addressInput) addressInput.value = place.formattedAddress || '';
       if (placeIdInput) placeIdInput.value = place.id || '';
 
       if (place.location) {

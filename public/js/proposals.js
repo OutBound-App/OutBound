@@ -1,7 +1,11 @@
+/* global luxon */
 const proposalForm = document.getElementById('proposalForm');
 const modalEl = document.getElementById('newProposalModal');
+const modalTitleEl = document.getElementById('newProposalTitle');
 const errEl = document.getElementById('newProposalError');
 const submitBtn = document.getElementById('confirmNewProposal');
+const eventIdInput = document.getElementById('proposalEventId');
+const newProposalBtn = document.getElementById('newProposalBtn');
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
 function toOffsetIso(localVal, zone) {
@@ -10,12 +14,112 @@ function toOffsetIso(localVal, zone) {
   return dt.isValid ? dt.toISO() : null;
 }
 
+function toLocalInput(isoValue, zone) {
+  if (!isoValue || typeof luxon === 'undefined') return '';
+  const dt = luxon.DateTime.fromISO(String(isoValue), { zone: zone || 'UTC' });
+  return dt.isValid ? dt.toFormat("yyyy-MM-dd'T'HH:mm") : '';
+}
+
+function resetProposalModal() {
+  if (!proposalForm) return;
+  proposalForm.reset();
+  if (eventIdInput) eventIdInput.value = '';
+  const placeIdEl = document.getElementById('proposalPlaceId');
+  if (placeIdEl) placeIdEl.value = '';
+  if (modalTitleEl) modalTitleEl.textContent = 'New proposal';
+  if (submitBtn) submitBtn.textContent = 'Create proposal';
+  if (errEl) {
+    errEl.hidden = true;
+    errEl.textContent = '';
+  }
+}
+
+function populateProposalModal(event) {
+  if (!event) return;
+  if (eventIdInput) eventIdInput.value = event.id || '';
+  document.getElementById('proposalTitle').value = event.title || '';
+  document.getElementById('proposalPrice').value = event.price || '';
+  document.getElementById('proposalNotes').value = event.notes || '';
+  document.getElementById('proposalStartZone').value = event.startTimeZone || '';
+  document.getElementById('proposalEndZone').value = event.endTimeZone || '';
+  document.getElementById('proposalStartLocal').value = toLocalInput(
+    event.startTime,
+    event.startTimeZone,
+  );
+  document.getElementById('proposalEndLocal').value = toLocalInput(
+    event.endTime,
+    event.endTimeZone,
+  );
+  document.getElementById('proposalLocationName').value = event.location?.name || '';
+  document.getElementById('proposalLocationAddress').value = event.location?.address || '';
+  document.getElementById('proposalPlaceId').value = event.location?.placeId || '';
+
+  const coords = event.location?.coordinates?.coordinates;
+  document.getElementById('proposalLng').value = Array.isArray(coords) ? (coords[0] ?? '') : '';
+  document.getElementById('proposalLat').value = Array.isArray(coords) ? (coords[1] ?? '') : '';
+
+  const activeCats = Array.isArray(event.categories) ? event.categories : [];
+  document.querySelectorAll('.proposal-cat').forEach((box) => {
+    box.checked = activeCats.includes(box.value);
+  });
+
+  if (modalTitleEl) modalTitleEl.textContent = 'Edit proposal';
+  if (submitBtn) submitBtn.textContent = 'Save changes';
+  if (errEl) {
+    errEl.hidden = true;
+    errEl.textContent = '';
+  }
+}
+
 if (proposalForm && modalEl && errEl && submitBtn) {
+  newProposalBtn?.addEventListener('click', () => {
+    resetProposalModal();
+  });
+
+  document.querySelectorAll('.edit-proposal-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const tripId = modalEl.dataset.tripId;
+      const eventId = btn.dataset.eventId;
+      if (!tripId || !eventId) return;
+
+      resetProposalModal();
+      if (modalTitleEl) modalTitleEl.textContent = 'Edit proposal';
+      if (submitBtn) submitBtn.textContent = 'Save changes';
+
+      try {
+        const res = await fetch(`/api/trips/${tripId}/events/${eventId}`, {
+          headers: { Accept: 'application/json' },
+        });
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || !payload?.data?.event) {
+          throw new Error(payload?.error?.message || 'Could not load proposal.');
+        }
+        populateProposalModal(payload.data.event);
+        document.getElementById('proposalLat')?.dispatchEvent(new Event('input'));
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.hidden = false;
+      }
+    });
+  });
+
+  ['proposalLocationName', 'proposalLocationAddress', 'proposalLat', 'proposalLng'].forEach(
+    (id) => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        const placeIdEl = document.getElementById('proposalPlaceId');
+        if (placeIdEl) placeIdEl.value = '';
+      });
+    },
+  );
+
   proposalForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     errEl.hidden = true;
 
     const tripId = modalEl.dataset.tripId;
+    const eventId = eventIdInput?.value.trim() || '';
+    const isEdit = Boolean(eventId);
+
     const title = document.getElementById('proposalTitle').value.trim();
     const price = document.getElementById('proposalPrice').value.trim();
     const notes = document.getElementById('proposalNotes').value.trim();
@@ -68,8 +172,11 @@ if (proposalForm && modalEl && errEl && submitBtn) {
 
     try {
       submitBtn.disabled = true;
-      const res = await fetch(`/api/trips/${tripId}/events`, {
-        method: 'POST',
+      const endpoint = isEdit
+        ? `/api/trips/${tripId}/events/${eventId}`
+        : `/api/trips/${tripId}/events`;
+      const res = await fetch(endpoint, {
+        method: isEdit ? 'PATCH' : 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
@@ -93,7 +200,12 @@ if (proposalForm && modalEl && errEl && submitBtn) {
         }),
       });
       const payload = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(payload?.error?.message || 'Could not create proposal.');
+      if (!res.ok) {
+        throw new Error(
+          payload?.error?.message ||
+            (isEdit ? 'Could not update proposal.' : 'Could not create proposal.'),
+        );
+      }
       window.location.reload();
     } catch (err) {
       failForm(err.message);

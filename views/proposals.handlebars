@@ -12,7 +12,7 @@
     </ul>
 
     {{#unless trip.isCancelled}}
-        <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal"
+        <button type="button" class="btn btn-primary mb-3" id="newProposalBtn" data-bs-toggle="modal"
                 data-bs-target="#newProposalModal">New proposal</button>
     {{/unless}}
 
@@ -25,6 +25,12 @@
                 <p class="mb-1">{{startLabel}} to {{endLabel}}</p>
                 <p class="text-muted mb-1">{{location.name}} &middot; by {{creator.username}} &middot; {{commentCount}} comments</p>
                 {{#each categories}}<span class="badge text-bg-secondary me-1">{{this}}</span>{{/each}}
+                {{#if capabilities.canEditProposal}}
+                    <div class="mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary edit-proposal-btn"
+                            data-event-id="{{id}}" data-bs-toggle="modal" data-bs-target="#newProposalModal">Edit proposal</button>
+                    </div>
+                {{/if}}
                 {{> voting event=this}}
             </div>
         </article>
@@ -33,7 +39,6 @@
             {{#if isHistory}}Nothing has been voted down or removed yet.{{else}}No open proposals yet.{{/if}}
         </p>
     {{/each}}
-
 
     {{#unless trip.isCancelled}}
     <div class="modal fade" id="newProposalModal" tabindex="-1" aria-labelledby="newProposalTitle" aria-hidden="true"
