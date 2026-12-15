@@ -58,7 +58,6 @@ function validateTripForm(form) {
   return form.reportValidity() ? body : null;
 }
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Trim the comment and check the length. The server checks it again.
  */
@@ -73,7 +72,6 @@ function validateCommentForm(form) {
 // Shared browser handlers follow the form validators.
 
 /**
- * @author tianyi
  * @date 2026-12-12 11:00
  * @description Send one AJAX request with jQuery. Gives back the data part of the
  *   answer, or throws the server's error message.
@@ -404,7 +402,6 @@ function bindLeaveTripModal() {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Send a vote. phase is add or remove.
  */
@@ -417,7 +414,6 @@ async function vote(tripId, eventId, phase, choice, expectedStatus) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Take a vote back.
  */
@@ -430,7 +426,6 @@ async function withdrawVote(tripId, eventId, phase, expectedStatus) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Address of one activity in the API.
  */
@@ -439,7 +434,6 @@ function eventUrl(tripId, eventId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Address of the add or remove ballot.
  */
@@ -448,7 +442,6 @@ function voteUrl(tripId, eventId, phase) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Hook up the vote buttons. The page reloads afterwards so counts and
  *   buttons come straight from the server.
@@ -484,7 +477,6 @@ function bindVoteButtons() {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Post a comment. What you typed stays put if it fails.
  */
@@ -500,7 +492,6 @@ async function postComment(form, tripId, eventId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Delete one of your comments.
  */
@@ -511,7 +502,6 @@ async function deleteComment(tripId, eventId, commentId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:50
  * @description Hook up the comment form and the delete buttons.
  */

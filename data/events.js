@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb';
 import { fail } from '../helpers.js';
 import { overlapIds } from './eventRules.js';
 import { eventDetail, findEvent } from './eventView.js';
+import { reconcileRounds } from './votes.js';
 import { writeLog } from './logs.js';
 import { getTripWriteContext } from './trips.js';
 import { activityFields } from './eventsValidation.js';
@@ -68,7 +69,12 @@ export async function createEvent(tripId, actorId, body) {
   await writeLog(context, 'event.proposed', 'event', eventId, `Proposed "${fields.title}".`);
   return eventDetail(context, String(eventId));
 }
-/** Creator or host edits a proposed activity. */
+/**
+ * @date 2026-12-15 10:30
+ * @description Creator or host edits a proposed activity. Votes and the reschedule
+ *   flag only reset when the start or end really moved to a free slot, so fixing a
+ *   typo in the title does not wipe anyone's vote.
+ */
 export async function updateProposal(tripId, actorId, eventId, body) {
   const context = await getTripWriteContext(tripId, actorId);
   const existing = await findEvent(context, eventId);
@@ -111,11 +117,15 @@ export async function updateProposal(tripId, actorId, eventId, body) {
     setFields.againstVotes = [];
   }
 
-  await eventsCol.updateOne(
+  const result = await eventsCol.updateOne(
     { _id: existing._id, tripId: context.trip._id, status: 'proposed' },
     { $set: setFields },
   );
+  if (result.matchedCount === 0) {
+    fail(409, 'EVENT_STAGE_CHANGED', 'This activity has moved on. Reload and try again.');
+  }
 
+  await reconcileRounds(context);
   await writeLog(context, 'event.edited', 'event', existing._id, `Edited "${fields.title}".`);
   return eventDetail(context, String(existing._id));
 }

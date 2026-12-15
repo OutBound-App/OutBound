@@ -20,7 +20,6 @@ const router = Router();
 // TODO: Check CSRF on auth writes; keep GET /api/auth/session public.
 // TODO: Require sign-in for logout only.
 /**
- * @author tianyi
  * @date 2026-12-12 09:20
  * @description Tell the browser who is signed in and which CSRF token to send.
  */
@@ -236,7 +235,6 @@ router
   });
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:45
  * @description Yes/No on a proposal, or take that vote back.
  */
@@ -258,7 +256,6 @@ router
   });
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:45
  * @description Vote to drop a confirmed activity, or take that vote back.
  */
@@ -322,7 +319,6 @@ router.route('/trips/:t/map').get(needUser, async (req, res) => {
 });
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:45
  * @description Read the discussion or add to it.
  */
@@ -341,7 +337,6 @@ router
   });
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:45
  * @description Remove your own comment.
  */

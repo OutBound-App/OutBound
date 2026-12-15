@@ -2,7 +2,6 @@
 import { fail, invalidField, validateAllowedFields } from '../helpers.js';
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:25
  * @description IDs of the confirmed activities that clash with this one.
  *   Back to back is fine: one may start the minute another ends.
@@ -19,7 +18,6 @@ export function overlapIds(event, confirmedEvents) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:25
  * @description The people who can vote on this trip, as hex strings.
  */
@@ -32,7 +30,6 @@ export function acceptedIds(trip) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:25
  * @description Keep one copy of each vote and drop people who are no longer on the trip.
  *   Someone listed under both Yes and No counts for neither.
@@ -55,7 +52,6 @@ export function cleanVotes(event, accepted) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:25
  * @description Where the vote stands right now, seen by one person.
  */
@@ -91,7 +87,6 @@ export function votingSummary(event, trip, actorId) {
 }
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:25
  * @description Check the body of a vote request. Add votes take yes or no,
  *   removal only takes yes, and withdrawing sends just the expected status.

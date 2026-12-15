@@ -9,7 +9,6 @@ import { formatEndpointTime } from '../data/itineraryView.js';
 const router = Router();
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:45
  * @description Add the readable times and the map link the templates need.
  *   Each end of the activity is shown in its own time zone.
@@ -33,7 +32,6 @@ function forDisplay(event) {
 
 // Browser pages
 /**
- * @author tianyi
  * @date 2026-12-12 09:45
  * @description Proposals page. ?stage=unconfirmed switches to the history list.
  */
@@ -57,7 +55,6 @@ router.route('/trips/:t/proposals').get(requireAuthentication, async (req, res) 
 });
 
 /**
- * @author tianyi
  * @date 2026-12-12 09:45
  * @description Activity page with details, voting and comments.
  */
