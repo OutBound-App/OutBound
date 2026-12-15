@@ -69,9 +69,13 @@ export const authenticateUser = async (email, password) => {
   const compare = await bcrypt.compare(password, foundUser.hashedPassword);
   if (!compare) throw 'INVALID_CREDENTIALS';
 
-  delete foundUser.hashedPassword;
+  const returnUser = {
+    _id: foundUser._id,
+    email: foundUser.email,
+    username: foundUser.username,
+  };
 
-  return foundUser;
+  return returnUser;
 };
 
 export const getPublicUsers = async (userIds, context) => {
