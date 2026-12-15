@@ -8,6 +8,7 @@ function populateTimeZones(select) {
   } catch {
     zones = ['UTC', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles'];
   }
+  if (!zones.includes('UTC')) zones = ['UTC', ...zones];
   if (!zones.includes(defaultZone)) zones = [defaultZone, ...zones];
 
   for (const zone of zones) {
