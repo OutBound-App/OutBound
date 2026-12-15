@@ -95,23 +95,24 @@ export async function updateProposal(tripId, actorId, eventId, body) {
   const confirmed = await eventsCol
     .find({ tripId: context.trip._id, status: 'confirmed' })
     .toArray();
-  const clashes =
+  const timeChanged =
+    fields.startTime.getTime() !== existing.startTime.getTime() ||
+    fields.endTime.getTime() !== existing.endTime.getTime();
+  const hasOverlap =
     overlapIds(
       { _id: existing._id, startTime: fields.startTime, endTime: fields.endTime },
       confirmed,
     ).length > 0;
+  const needsReschedule = timeChanged
+    ? hasOverlap
+    : Boolean(existing.needsReschedule) || hasOverlap;
 
-  const timeChanged =
-    fields.startTime.getTime() !== existing.startTime.getTime() ||
-    fields.endTime.getTime() !== existing.endTime.getTime();
-
-  // A clash always flags it. A free slot only clears the flag if the time was changed.
   const setFields = {
     ...fields,
-    needsReschedule: clashes || (existing.needsReschedule && !timeChanged),
+    needsReschedule,
     updatedAt: new Date(),
   };
-  if (timeChanged && !clashes) {
+  if (timeChanged && !needsReschedule) {
     setFields.forVotes = [];
     setFields.againstVotes = [];
   }

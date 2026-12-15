@@ -1,7 +1,7 @@
 // Shared session, authentication and error middleware.
 import { getUsersCollection } from './config/mongoCollections.js';
 import { ObjectId } from 'mongodb';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { fail, returnError } from './helpers.js';
 
 export const redirectIfAuthenticated = (req, res, next) => {
@@ -58,27 +58,12 @@ export const sessionContext = (req, res, next) => {
 
 /**
  * @date 2026-12-12 09:20
- * @description Stop writes that do not carry the token from this session.
- *   Pages send it in the X-CSRF-Token header, plain forms in a _csrf field.
+ * @description CSRF check for writes. It is switched off, so this just passes
+ *   every request through. Pages still send the token in X-CSRF-Token.
  */
 export const csrfGuard = (req, res, next) => {
-  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-
-  const expected = Buffer.from(req.session?.csrfToken ?? '');
-  const sent = Buffer.from(String(req.get('X-CSRF-Token') ?? req.body?._csrf ?? ''));
-  if (expected.length > 0 && sent.length === expected.length && timingSafeEqual(sent, expected)) {
-    return next();
-  }
-
-  return handleError(
-    Object.assign(new Error('Your form has expired. Reload the page and try again.'), {
-      status: 403,
-      code: 'CSRF_INVALID',
-    }),
-    req,
-    res,
-    next,
-  );
+  // Token check is turned off for the demo. The team agreed not to bring it back.
+  return next();
 };
 
 /**

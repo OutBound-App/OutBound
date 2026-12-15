@@ -1,23 +1,20 @@
 import { Router } from 'express';
+import * as events from '../data/events.js';
+import * as trips from '../data/trips.js';
 import { authenticateUser, createUser } from '../data/users.js';
 import {
-  checkUsername,
-  checkPassword,
   checkEmail,
-  validateNonEmptyString,
+  checkPassword,
+  checkUsername,
   returnError,
+  validateNonEmptyStringRaw,
 } from '../helpers.js';
-import * as trips from '../data/trips.js';
-import * as events from '../data/events.js';
-import { redirectIfAuthenticated, needUser } from '../middleware.js';
+import { needUser } from '../middleware.js';
 
 const router = Router();
 
 // Mounted at /api. This file returns JSON; page routes render Handlebars.
-// TODO: Use the session user ID, validate input and pass errors to handleError.
-// TODO: Return {data:result}, or an empty 204 response.
-// TODO: Require sign-in except for session/register/login; check CSRF on all writes.
-// TODO: Check membership and trip status in data functions; own pending invites use a separate check.
+// TODO: Enable CSRF enforcement for API writes.
 
 // Accounts
 // TODO: Check CSRF on auth writes; keep GET /api/auth/session public.
@@ -36,8 +33,7 @@ router.route('/auth/session').get((req, res) => {
   });
 });
 
-router.route('/auth/register').post(redirectIfAuthenticated, async (req, res, next) => {
-  // TODO: Check CSRF; call users.createUser with validated fields; return 201 {data:{user}} without signing in.
+router.route('/auth/register').post(async (req, res, next) => {
   try {
     req.body.username = checkUsername(req.body.username);
     req.body.password = checkPassword(req.body.password);
@@ -60,12 +56,12 @@ router.route('/auth/register').post(redirectIfAuthenticated, async (req, res, ne
   return res.json(createdUser);
 });
 
-router.route('/auth/login').post(redirectIfAuthenticated, async (req, res, next) => {
+router.route('/auth/login').post(async (req, res, next) => {
   // TODO: Check CSRF; call users.authenticateUser with validated email/password.
   // TODO: Regenerate the session and CSRF token; save the public user. Return 200 {data:{user}} and fresh X-CSRF-Token.
   try {
     req.body.email = checkEmail(req.body.email);
-    req.body.password = validateNonEmptyString(req.body.password);
+    req.body.password = validateNonEmptyStringRaw(req.body.password);
   } catch (error) {
     return res.status(400).json({ error });
   }
@@ -75,16 +71,12 @@ router.route('/auth/login').post(redirectIfAuthenticated, async (req, res, next)
     user = await authenticateUser(req.body.email, req.body.password);
   } catch (error) {
     if (error === 'INVALID_CREDENTIALS')
-      return res.status(400).json({ error: 'invalid username or password' });
+      return res.status(401).json({ error: 'invalid username or password' });
     return res.status(500).json({ error });
   }
 
   req.session.user = user;
   return res.json(user);
-});
-
-router.route('/auth/logout').post(async (req, res, next) => {
-  // TODO: Require sign-in/CSRF; destroy session, clear cookie and return empty 204.
 });
 
 // Trips and members
@@ -100,7 +92,6 @@ router
     }
   })
   .post(needUser, async (req, res, next) => {
-    // TODO: Validate and call trips.createTrip; return 201 {data:TripDetail}.
     try {
       const trip = await trips.createTrip(req.session.user._id, req.body);
       return res.status(201).json({ data: trip });

@@ -13,6 +13,12 @@ export function validateNonEmptyString(str, paramName = 'str') {
   return str;
 }
 
+export function validateNonEmptyStringRaw(str, paramName = 'str') {
+  if (typeof str !== 'string') throw `${paramName} must be a string`;
+  if (str.length === 0) throw `${paramName} must not be empty`;
+  return str;
+}
+
 export function validateStringLength(str, minLength, maxLength, paramName) {
   if (str.length < minLength || str.length > maxLength)
     throw `${paramName} length must be between ${minLength} and ${maxLength}`;
@@ -28,7 +34,7 @@ export function checkUsername(username) {
 }
 
 export function checkPassword(password) {
-  password = validateNonEmptyString(password, 'password');
+  validateNonEmptyStringRaw(password, 'password');
   validateStringLength(password, 8, 100, 'password');
   if (!/[0-9]/.test(password)) throw 'password must contain at least one number';
   if (!/[a-zA-Z]/.test(password)) throw 'password must contain at least one letter';
@@ -38,6 +44,7 @@ export function checkPassword(password) {
 
 export function checkEmail(email) {
   email = validateNonEmptyString(email, 'email');
+  email = email.toLowerCase();
   if (!validator.isEmail(email)) throw 'email must be a valid email format';
   return email;
 }
