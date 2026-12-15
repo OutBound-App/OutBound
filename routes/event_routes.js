@@ -51,6 +51,8 @@ router.route('/trips/:t/proposals').get(requireAuthentication, async (req, res) 
     title: `${tripDetail.trip.title} - Proposals`,
     items: items.map(forDisplay),
     isHistory: stage === 'unconfirmed',
+    mapsKey: googleMapsKey,
+    mapId: googleMapsMapId,
   });
 });
 
@@ -68,6 +70,8 @@ router.route('/trips/:t/events/:e').get(requireAuthentication, async (req, res) 
     ...tripDetail,
     title: event.title,
     event: forDisplay(event),
+    mapsKey: googleMapsKey,
+    mapId: googleMapsMapId,
   });
 });
 

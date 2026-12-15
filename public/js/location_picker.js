@@ -3,10 +3,10 @@
  * edit modal so hosts can search, inspect, and fine-tune event coordinates.
  * Manual inputs still work if Google Maps fails to load.
  */
-window.initLocationPicker = async function () {
-  const pickerContainer = document.getElementById('editPlacePicker');
-  const mapEl = document.getElementById('editPlaceMap');
-  const modalEl = document.getElementById('editConfirmedModal');
+window.initLocationPicker = async function (opts = {}) {
+  const pickerContainer = document.getElementById(opts.pickerId || 'editPlacePicker');
+  const mapEl = document.getElementById(opts.mapId || 'editPlaceMap');
+  const modalEl = document.getElementById(opts.modalId || 'editConfirmedModal');
   if (!pickerContainer || typeof google === 'undefined') return;
 
   const DEFAULT_CENTER = { lat: 39.8283, lng: -98.5795 };
@@ -18,9 +18,11 @@ window.initLocationPicker = async function () {
   let marker = null;
   let useAdvancedMarker = false;
 
-  const latInput = document.getElementById('editLat');
-  const lngInput = document.getElementById('editLng');
-  const placeIdInput = document.getElementById('editPlaceId');
+  const latInput = document.getElementById(opts.latId || 'editLat');
+  const lngInput = document.getElementById(opts.lngId || 'editLng');
+  const placeIdInput = document.getElementById(opts.placeId || 'editPlaceId');
+  const nameInput = document.getElementById(opts.nameId || 'editLocationName');
+  const addressInput = document.getElementById(opts.addressId || 'editLocationAddress');
 
   function readValidCoords() {
     const latRaw = latInput?.value.trim() ?? '';
@@ -118,10 +120,10 @@ window.initLocationPicker = async function () {
         fields: ['id', 'displayName', 'formattedAddress', 'location'],
       });
 
-      if (place.displayName) {
-        document.getElementById('editLocationName').value = place.displayName;
+      if (place.displayName && nameInput) {
+        nameInput.value = place.displayName;
       }
-      document.getElementById('editLocationAddress').value = place.formattedAddress || '';
+      if (addressInput) addressInput.value = place.formattedAddress || '';
       if (placeIdInput) placeIdInput.value = place.id || '';
 
       if (place.location) {
@@ -167,5 +169,18 @@ window.initLocationPicker = async function () {
       const coords = readValidCoords();
       if (coords && map) focusMap(coords);
     });
+  });
+};
+
+window.initProposalPicker = function () {
+  return window.initLocationPicker({
+    pickerId: 'proposalPlacePicker',
+    mapId: 'proposalPlaceMap',
+    modalId: 'newProposalModal',
+    latId: 'proposalLat',
+    lngId: 'proposalLng',
+    placeId: 'proposalPlaceId',
+    nameId: 'proposalLocationName',
+    addressId: 'proposalLocationAddress',
   });
 };
