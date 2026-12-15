@@ -1,9 +1,3 @@
-function validateRegistrationForm(form) {
-  // TODO: Check username, email and matching passwords. Keep passwords untrimmed; omit confirmation from the request.
-}
-function validateLoginForm(form) {
-  // TODO: Check email/password presence and length; skip registration complexity rules.
-}
 function validateTripForm(form) {
   const fields = form.elements;
   const textFields = [
@@ -63,9 +57,6 @@ function validateTripForm(form) {
 
   return form.reportValidity() ? body : null;
 }
-function validateActivityForm(form) {
-  // TODO: Check title, categories, endpoint zones, UTC order and Point [lng,lat].
-}
 /**
  * @author tianyi
  * @date 2026-12-12 09:50
@@ -103,12 +94,6 @@ async function apiRequest(url, options = {}) {
     throw new Error(xhr.responseJSON?.error?.message ?? 'The request could not be completed.');
   }
 }
-async function loadSession() {
-  // TODO: GET /api/auth/session before submitting forms.
-}
-function showFieldErrors(form, error) {
-  // TODO: Show field errors, focus the first error and keep typed input.
-}
 function bindOutboundForms() {
   bindInviteMemberModal();
   bindRemoveMemberModal();
@@ -120,16 +105,6 @@ function bindOutboundForms() {
   bindLeaveTripModal();
   bindVoteButtons();
   bindComments();
-  // TODO: Bind the other forms.
-}
-async function submitRegistration(form) {
-  // TODO: Validate and POST /api/auth/register; go to /login or keep input on errors.
-}
-async function submitLogin(form) {
-  // TODO: Validate and POST /api/auth/login; go to /trips or show a generic login error.
-}
-async function logout() {
-  // TODO: POST /api/auth/logout, then go to /login. Never log out through GET.
 }
 async function saveTrip(form, tripId) {
   const body = validateTripForm(form);
@@ -364,7 +339,6 @@ function bindRejectInvitationModal() {
 }
 
 async function removeMember(tripId, userId) {
-  // DELETE /api/trips/:t/members/:u; go to Trips after leaving, otherwise refresh.
   const url = `/api/trips/${encodeURIComponent(tripId)}/members/${encodeURIComponent(userId)}`;
   return apiRequest(url, { method: 'DELETE' });
 }
@@ -392,7 +366,7 @@ function bindRemoveMemberModal() {
 
     try {
       await removeMember(modal.dataset.tripId, userId);
-      window.location.href = '/trips';
+      window.location.reload();
     } catch (error) {
       errorMessage.textContent = error.message;
       errorMessage.hidden = false;
@@ -429,13 +403,6 @@ function bindLeaveTripModal() {
   });
 }
 
-function activityInput(form) {
-  // TODO: Use Luxon for separate start/end zones; reject invalid/ambiguous DST times and send offset ISO.
-  // TODO: Build name/address/placeId and GeoJSON Point [lng,lat].
-}
-async function saveActivity(form, tripId, eventId, status) {
-  // TODO: Validate; POST events to create, PATCH events/:e for proposals or itinerary/:e for confirmed edits.
-}
 /**
  * @author tianyi
  * @date 2026-12-12 09:50
@@ -516,9 +483,6 @@ function bindVoteButtons() {
   });
 }
 
-async function removeConfirmedActivity(tripId, eventId) {
-  // TODO: Host DELETE itinerary/:e, then open itinerary. Keep event history.
-}
 /**
  * @author tianyi
  * @date 2026-12-12 09:50

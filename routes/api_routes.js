@@ -14,10 +14,7 @@ import { needUser } from '../middleware.js';
 const router = Router();
 
 // Mounted at /api. This file returns JSON; page routes render Handlebars.
-// TODO: Use the session user ID, validate input and pass errors to handleError.
-// TODO: Return {data:result}, or an empty 204 response.
-// TODO: Require sign-in except for session/register/login; check CSRF on all writes.
-// TODO: Check membership and trip status in data functions; own pending invites use a separate check.
+// TODO: Enable CSRF enforcement for API writes.
 
 // Accounts
 // TODO: Check CSRF on auth writes; keep GET /api/auth/session public.
@@ -96,7 +93,6 @@ router
     }
   })
   .post(needUser, async (req, res, next) => {
-    // TODO: Validate and call trips.createTrip; return 201 {data:TripDetail}.
     try {
       const trip = await trips.createTrip(req.session.user._id, req.body);
       return res.status(201).json({ data: trip });
