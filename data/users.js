@@ -6,6 +6,7 @@ const SALT_ROUNDS = 16;
 
 export const createUser = async (username, password, email) => {
   username = checkUsername(username);
+  const usernameKey = username.toLowerCase();
   password = checkPassword(password);
   email = checkEmail(email);
 
@@ -13,7 +14,7 @@ export const createUser = async (username, password, email) => {
   const existingUser = await usersCollection.findOne({
     $or: [
       {
-        username: username,
+        usernameKey: usernameKey,
       },
       {
         email: email,
@@ -27,6 +28,7 @@ export const createUser = async (username, password, email) => {
 
   const insertInfo = await usersCollection.insertOne({
     username,
+    usernameKey,
     email,
     hashedPassword,
     createdAt: now,
@@ -38,9 +40,11 @@ export const createUser = async (username, password, email) => {
       _id: insertInfo.insertedId,
     },
     {
-      _id: 1,
-      username: 1,
-      email: 1,
+      projection: {
+        _id: 1,
+        username: 1,
+        email: 1,
+      },
     },
   );
 

@@ -20,7 +20,6 @@ export function validateStringLength(str, minLength, maxLength, paramName) {
 
 export function checkUsername(username) {
   username = validateNonEmptyString(username, 'username');
-  username = username.toLowerCase();
   validateStringLength(username, 5, 15, 'username');
   if (/[^a-zA-Z0-9_-]/.test(username))
     throw 'username can only contain letters, numbers, underscores, and dashes';
