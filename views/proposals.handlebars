@@ -1,4 +1,4 @@
-<main class="container">
+<<main class="container">
 
     {{> trip_header trip=trip capabilities=capabilities activeTab="proposals"}}
 
@@ -11,8 +11,10 @@
         </li>
     </ul>
 
-    <button type="button" class="btn btn-primary flex-shrink-0" data-bs-toggle="modal"
-            data-bs-target="#newProposalModal"> new Proposal</button>
+    {{#unless trip.isCancelled}}
+        <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal"
+                data-bs-target="#newProposalModal">New proposal</button>
+    {{/unless}}
 
     {{#each items}}
         <article class="card mb-3">
@@ -36,7 +38,7 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="newProposalTitle">New trip</h2>
+                    <h2 class="modal-title fs-5" id="newProposalTitle">New event</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -50,4 +52,36 @@
         </div>
     </div>
 
+    {{#unless trip.isCancelled}}
+    <div class="modal fade" id="newProposalModal" tabindex="-1" aria-labelledby="newProposalTitle" aria-hidden="true"
+        data-trip-id="{{trip.id}}">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form id="proposalForm" novalidate>
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="newProposalTitle">New proposal</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{> proposal_form }}
+                        <p id="newProposalError" class="text-danger small mb-0" role="alert" hidden></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="confirmNewProposal" class="btn btn-primary">Create proposal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.5.0/build/global/luxon.min.js"></script>
+    <script src="/public/js/proposals.js"></script>
+    {{#if mapsKey}}
+        <script src="/public/js/location_picker.js"></script>
+        <script src="https://maps.googleapis.com/maps/api/js?key={{mapsKey}}&amp;loading=async&amp;libraries=places&amp;callback=initProposalPicker" async></script>
+    {{/if}}
+    {{/unless}}
+
 </main>
+>

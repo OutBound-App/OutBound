@@ -210,8 +210,13 @@ router
     const data = await events.listEvents(req.params.t, req.session.user._id, status, filters);
     return res.json({ data });
   })
-  .post(async (req, res, next) => {
-    // TODO: Active accepted member: call events.createEvent; return 201 {data:EventDetail}.
+  .post(needUser, async (req, res) => {
+    try {
+      const data = await events.createEvent(req.params.t, req.session.user._id, req.body);
+      return res.status(201).json({ data });
+    } catch (error) {
+      return returnError(error, res);
+    }
   });
 
 router
