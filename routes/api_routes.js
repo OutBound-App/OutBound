@@ -1,15 +1,15 @@
 import { Router } from 'express';
+import * as events from '../data/events.js';
+import * as trips from '../data/trips.js';
 import { authenticateUser, createUser } from '../data/users.js';
 import {
-  checkUsername,
-  checkPassword,
   checkEmail,
-  validateNonEmptyString,
+  checkPassword,
+  checkUsername,
   returnError,
+  validateNonEmptyStringRaw,
 } from '../helpers.js';
-import * as trips from '../data/trips.js';
-import * as events from '../data/events.js';
-import { redirectIfAuthenticated, needUser } from '../middleware.js';
+import { needUser } from '../middleware.js';
 
 const router = Router();
 
@@ -38,7 +38,6 @@ router.route('/auth/session').get((req, res) => {
 });
 
 router.route('/auth/register').post(async (req, res, next) => {
-  // TODO: Check CSRF; call users.createUser with validated fields; return 201 {data:{user}} without signing in.
   try {
     req.body.username = checkUsername(req.body.username);
     req.body.password = checkPassword(req.body.password);
@@ -66,7 +65,7 @@ router.route('/auth/login').post(async (req, res, next) => {
   // TODO: Regenerate the session and CSRF token; save the public user. Return 200 {data:{user}} and fresh X-CSRF-Token.
   try {
     req.body.email = checkEmail(req.body.email);
-    req.body.password = validateNonEmptyString(req.body.password);
+    req.body.password = validateNonEmptyStringRaw(req.body.password);
   } catch (error) {
     return res.status(400).json({ error });
   }

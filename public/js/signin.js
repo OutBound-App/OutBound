@@ -20,7 +20,7 @@ loginForm.addEventListener('submit', async (e) => {
   try {
     submitBtn.disabled = true;
     const email = validateNonEmptyString(emailField.value, 'email');
-    const password = validateNonEmptyString(passwordField.value, 'password');
+    const password = validateNonEmptyStringRaw(passwordField.value, 'password');
 
     const res = await fetch('/api/auth/login', {
       method: 'POST',

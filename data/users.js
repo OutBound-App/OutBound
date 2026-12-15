@@ -1,6 +1,6 @@
 import { users } from '../config/mongoCollections.js';
 import bcrypt from 'bcryptjs';
-import { checkEmail, checkPassword, checkUsername, validateNonEmptyString } from '../helpers.js';
+import { checkEmail, checkPassword, checkUsername, validateNonEmptyStringRaw } from '../helpers.js';
 
 const SALT_ROUNDS = 16;
 
@@ -57,7 +57,7 @@ export const authenticateUser = async (email, password) => {
   // TODO: Validate email/password, normalize email and check the password hash.
   // TODO: Keep passwords untrimmed; return a public user or 401 INVALID_CREDENTIALS.
   email = checkEmail(email);
-  password = validateNonEmptyString(password);
+  password = validateNonEmptyStringRaw(password);
 
   const usersCollection = await users();
 
