@@ -72,7 +72,6 @@ export async function createEvent(tripId, actorId, body) {
     return eventDetail(context, String(eventId));
 }
 /**
- * @author tianyi
  * @date 2026-12-15 10:30
  * @description Creator or host edits a proposed activity. Votes and the reschedule
  *   flag only reset when the start or end really moved to a free slot, so fixing a
