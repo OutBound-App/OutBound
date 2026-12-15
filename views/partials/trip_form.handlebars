@@ -36,11 +36,10 @@
                 <div class="invalid-feedback">Please provide an end date.</div>
             </div>
         </div>
-        {{!-- TODO: Remove the following line once the time zone is properly implemented --}}
         <div class="trip-form-row">
             <label for="timeZone" class="col-form-label">Time Zone</label>
-            <input type="text" class="form-control" id="timeZone" name="timeZone"
-                value="{{trip.timeZone}}" placeholder="America/Chicago" required>
+            <select class="form-select" id="timeZone" name="timeZone"
+                data-tz-select data-default-zone="{{trip.timeZone}}" required></select>
         </div>
     </form>
 </div>

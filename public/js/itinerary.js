@@ -1,3 +1,4 @@
+/* global luxon */
 const appEl = document.getElementById('itineraryApp');
 const calendarEl = document.getElementById('itineraryCalendar');
 const cards = document.querySelectorAll('[data-inspector-card]');
@@ -105,17 +106,11 @@ function mountCalendar(config) {
   calendar.render();
 }
 
-/**
- * Turn a local date-time string and IANA zone into an offset ISO string.
- *
- * @param {string} localValue Local date-time input value.
- * @param {string} zone IANA time zone name.
- * @returns {string | null} Offset ISO string, or `null` if invalid.
- */
 function toOffsetIso(localValue, zone) {
   if (!localValue || !zone || typeof luxon === 'undefined') return null;
   const dt = luxon.DateTime.fromISO(localValue, { zone: zone.trim() });
-  return dt.isValid ? dt.toISO() : null;
+  if (!dt.isValid || dt.toFormat("yyyy-MM-dd'T'HH:mm") !== localValue) return null;
+  return dt.toISO();
 }
 
 /**
@@ -137,8 +132,15 @@ function setupEditModal() {
       document.getElementById('editNotes').value = btn.dataset.notes || '';
       document.getElementById('editStartLocal').value = btn.dataset.startLocal || '';
       document.getElementById('editEndLocal').value = btn.dataset.endLocal || '';
-      document.getElementById('editStartZone').value = btn.dataset.startZone || '';
-      document.getElementById('editEndZone').value = btn.dataset.endZone || '';
+      const startZone = btn.dataset.startZone || '';
+      const endZone = btn.dataset.endZone || startZone;
+      document.getElementById('editStartZone').value = startZone;
+      document.getElementById('editEndZone').value = endZone;
+      const diffBox = document.getElementById('editDiffEndZone');
+      if (diffBox) {
+        diffBox.checked = Boolean(startZone && endZone && startZone !== endZone);
+        diffBox.dispatchEvent(new Event('change'));
+      }
       document.getElementById('editLocationName').value = btn.dataset.locationName || '';
       document.getElementById('editLocationAddress').value = btn.dataset.locationAddress || '';
       document.getElementById('editPlaceId').value = btn.dataset.placeId || '';
