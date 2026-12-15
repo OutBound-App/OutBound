@@ -1,7 +1,7 @@
 // Activity logs.
 
 /** Write one audit entry. */
-export async function writeLog(_context, _action, _targetType, _targetId, _message) {
+export async function writeLog(context, action, targetType, targetId, message) {
   // TODO: Save tripId, actorId, action, targetType, targetId, message and createdAt.
   // TODO: Exclude passwords, session/CSRF tokens and comment text.
 }
