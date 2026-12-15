@@ -89,7 +89,9 @@ async function apiRequest(url, options = {}) {
     });
     return payload?.data;
   } catch (xhr) {
-    throw new Error(xhr.responseJSON?.error?.message ?? 'The request could not be completed.');
+    throw new Error(xhr.responseJSON?.error?.message ?? 'The request could not be completed.', {
+      cause: xhr,
+    });
   }
 }
 function bindOutboundForms() {

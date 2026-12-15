@@ -4,24 +4,24 @@ import { requireAuthentication } from '../middleware.js';
 const router = Router();
 
 // Browser pages
-router.route('/trips').get(requireAuthentication, async (req, res, next) => {
+router.route('/trips').get(requireAuthentication, async (req, res) => {
   // Require sign-in; use trips.listTrips and render trips with a create form.
   const { items: tripsList } = await trips.listTrips(req.session.user._id);
   return res.render('trips', { trips: tripsList, active: { trips: true } });
 });
 
-router.route('/invitations').get(requireAuthentication, async (req, res, next) => {
+router.route('/invitations').get(requireAuthentication, async (req, res) => {
   // Require sign-in; use trips.listInvitations for own active pending invites.
   const { items: invitations } = await trips.listInvitations(req.session.user._id);
   return res.render('invitations', { invitations, active: { invitations: true } });
 });
 
-router.route('/trips/:t').get(requireAuthentication, async (req, res, next) => {
+router.route('/trips/:t').get(requireAuthentication, async (req, res) => {
   const detail = await trips.getTrip(req.params.t, req.session.user._id);
   return res.render('trip', detail);
 });
 
-router.route('/trips/:t/members').get(requireAuthentication, async (req, res, next) => {
+router.route('/trips/:t/members').get(requireAuthentication, async (req, res) => {
   // Require sign-in; load trip/members and render allowed host controls.
   const viewerId = String(req.session.user._id);
   const tripDetail = await trips.getTrip(req.params.t, viewerId);

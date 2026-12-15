@@ -33,6 +33,18 @@ export default [
     },
   },
   {
+    // validators.js is loaded by a script tag, so its functions are globals for the page scripts.
+    files: ['public/js/register.js', 'public/js/signin.js'],
+    languageOptions: {
+      globals: {
+        validateNonEmptyString: 'readonly',
+        validateNonEmptyStringRaw: 'readonly',
+        checkUsername: 'readonly',
+        checkPassword: 'readonly',
+      },
+    },
+  },
+  {
     rules: {
       'no-unused-vars': [
         'error',
@@ -43,6 +55,10 @@ export default [
         },
       ],
     },
+  },
+  {
+    files: ['public/js/validators.js'],
+    rules: { 'no-unused-vars': 'off' },
   },
   eslintConfigPrettier,
 ];
