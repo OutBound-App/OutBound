@@ -223,13 +223,21 @@ router
   .route('/trips/:t/events/:e')
   .get(needUser, async (req, res) => {
     // One activity with votes and comments.
-    const data = await events.getEvent(req.params.t, req.session.user._id, req.params.e);
-    return res.json({ data });
+    try {
+      const data = await events.createEvent(req.params.t, req.session.user._id, req.body);
+      return res.status(201).json({ data });
+    } catch (error) {
+      return returnError(error, res);
+    }
   })
   .patch(needUser, async (req, res, next) => {
     // TODO: Active proposal creator/host: call events.updateProposal; return 200 {data:EventDetail}. 
-    const data = await events.updateProposal(req.params.t, req.session.user._id, req.params.e) 
-    return res.json({ data })
+    try {
+      const data = await events.updateProposal(req.params.t, req.session.user._id, req.body);
+      return res.status(201).json({ data });
+    } catch (error) {
+      return returnError(error, res);
+    }
   });
 
 /**

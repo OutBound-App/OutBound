@@ -4,7 +4,6 @@
 import { ObjectId } from 'mongodb';
 import { overlapIds } from './eventRules.js';
 import { eventDetail } from './eventView.js';
-import { validateLocationInput } from './googleMaps.js';
 import { writeLog } from './logs.js';
 import { getTripWriteContext } from './trips.js';
 import { activityFields } from './eventsValidation.js';
@@ -75,26 +74,48 @@ export async function updateProposal(tripId, actorId, eventId, body) {
   // TODO: Allow the creator or host to edit proposal fields only.
   // TODO: Clear needsReschedule and add votes only after a real start/end change to a free slot.
   // TODO: Log event.edited and update voting in the same transaction.
-  const context = await getTripWriteContext(tripId, actorId)
-  const fields = activityFields(body, context.trip);
-  const eventsCol = context.db.collection('events');
+  const context = await getTripWriteContext(tripId, actorId);
+  const existing = await findEvent(context, eventId);
+  if (existing.status !== 'proposed') {
+    fail(409, 'EVENT_NOT_PROPOSED', 'Only proposed activities can be edited here.');
+  }
 
+  const isHost = String(context.trip.hostId) === context.actorId;
+  const isCreator = String(existing.creatorId) === context.actorId;
+  if (!isHost && !isCreator) {
+    fail(403, 'FORBIDDEN', 'Only the proposal creator or trip host can edit this proposal.');
+  }
+
+  const fields = activityFields(body, context.trip);
+  if (existing.location?._id) fields.location._id = existing.location._id;
+
+  const eventsCol = context.db.collection('events');
   const confirmed = await eventsCol
     .find({ tripId: context.trip._id, status: 'confirmed' })
     .toArray();
   const needsReschedule =
-    overlapIds({ _id: eventId, startTime: fields.startTime, endTime: fields.endTime }, confirmed)
+    overlapIds({ _id: existing._id, startTime: fields.startTime, endTime: fields.endTime }, confirmed)
       .length > 0;
 
-  const updateInfo = eventsCol.findOneAndUpdate(
-    { creatorId: actorId },
-    { tripId: tripId },
-    { eventId: eventId },
-    { $set: body },
-    { returnDocument: 'after' },
+  const timeChanged =
+    fields.startTime.getTime() !== existing.startTime.getTime() ||
+    fields.endTime.getTime() !== existing.endTime.getTime();
+
+  const setFields = {
+    ...fields,
+    needsReschedule,
+    updatedAt: new Date(),
+  };
+  if (timeChanged && !needsReschedule) {
+    setFields.forVotes = [];
+    setFields.againstVotes = [];
+  }
+
+  await eventsCol.updateOne(
+    { _id: existing._id, tripId: context.trip._id, status: 'proposed' },
+    { $set: setFields },
   );
-  if (!updateInfo) throw 'Error: Update failed';
-  let event = getEvent(tripId, actorId, eventId);
-  console.log(event.edited);
-  return updateInfo;
+
+  await writeLog(context, 'event.edited', 'event', existing._id, `Edited "${fields.title}".`);
+  return eventDetail(context, String(existing._id));
 }
