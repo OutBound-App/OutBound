@@ -11,7 +11,8 @@ const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || 
 function toOffsetIso(localVal, zone) {
   if (!localVal || !zone || typeof luxon === 'undefined') return null;
   const dt = luxon.DateTime.fromISO(localVal, { zone });
-  return dt.isValid ? dt.toISO() : null;
+  if (!dt.isValid || dt.toFormat("yyyy-MM-dd'T'HH:mm") !== localVal) return null;
+  return dt.toISO();
 }
 
 function toLocalInput(isoValue, zone) {
@@ -23,6 +24,11 @@ function toLocalInput(isoValue, zone) {
 function resetProposalModal() {
   if (!proposalForm) return;
   proposalForm.reset();
+  const diffBox = document.getElementById('proposalDiffEndZone');
+  if (diffBox) {
+    diffBox.checked = false;
+    diffBox.dispatchEvent(new Event('change'));
+  }
   if (eventIdInput) eventIdInput.value = '';
   const placeIdEl = document.getElementById('proposalPlaceId');
   if (placeIdEl) placeIdEl.value = '';
@@ -40,8 +46,15 @@ function populateProposalModal(event) {
   document.getElementById('proposalTitle').value = event.title || '';
   document.getElementById('proposalPrice').value = event.price || '';
   document.getElementById('proposalNotes').value = event.notes || '';
-  document.getElementById('proposalStartZone').value = event.startTimeZone || '';
-  document.getElementById('proposalEndZone').value = event.endTimeZone || '';
+  const startZone = event.startTimeZone || '';
+  const endZone = event.endTimeZone || startZone;
+  document.getElementById('proposalStartZone').value = startZone;
+  document.getElementById('proposalEndZone').value = endZone;
+  const diffBox = document.getElementById('proposalDiffEndZone');
+  if (diffBox) {
+    diffBox.checked = Boolean(startZone && endZone && startZone !== endZone);
+    diffBox.dispatchEvent(new Event('change'));
+  }
   document.getElementById('proposalStartLocal').value = toLocalInput(
     event.startTime,
     event.startTimeZone,

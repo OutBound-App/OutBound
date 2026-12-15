@@ -1,6 +1,105 @@
-{{!--
-TODO: Add title, price, notes, categories, start/end local times and zones.
-TODO: Add name, address, optional placeId, latitude/longitude and Google link preview.
-TODO: Keep manual edits; save GeoJSON Point [longitude,latitude].
-TODO: Convert times to offset ISO; flag invalid/ambiguous DST times and preserve input.
---}}
+<div class="mb-3">
+    <label for="{{prefix}}Title" class="form-label">Title</label>
+    <input type="text" id="{{prefix}}Title" class="form-control" maxlength="100" required />
+</div>
+
+{{#if mapsKey}}
+    <div class="mb-3">
+        <span class="form-label d-block">Search place (Google Maps)</span>
+        <div id="{{prefix}}PlacePicker"></div>
+        <div id="{{prefix}}PlaceMap" class="trip-edit-map mt-2" data-map-id="{{mapId}}"></div>
+        <div class="form-text">Click the map or drag the pin to fine-tune the coordinates.</div>
+    </div>
+{{/if}}
+
+<input type="hidden" id="{{prefix}}EventId" />
+<input type="hidden" id="{{prefix}}PlaceId" />
+
+<div class="row g-2 mb-2">
+    <div class="col-sm-6">
+        <label for="{{prefix}}StartLocal" class="form-label">Start time</label>
+        <input type="datetime-local" id="{{prefix}}StartLocal" class="form-control" required />
+    </div>
+    <div class="col-sm-6">
+        <label for="{{prefix}}StartZone" class="form-label">Time zone</label>
+        <select id="{{prefix}}StartZone" class="form-select" data-tz-select data-default-zone="{{trip.timeZone}}" required></select>
+    </div>
+</div>
+
+<div class="form-check mb-2">
+    <input type="checkbox" id="{{prefix}}DiffEndZone" class="form-check-input" />
+    <label for="{{prefix}}DiffEndZone" class="form-check-label small">Ends in a different time zone (e.g., flights)</label>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-sm-6">
+        <label for="{{prefix}}EndLocal" class="form-label">End time</label>
+        <input type="datetime-local" id="{{prefix}}EndLocal" class="form-control" required />
+    </div>
+    <div class="col-sm-6" id="{{prefix}}EndZoneWrap" hidden>
+        <label for="{{prefix}}EndZone" class="form-label">End time zone</label>
+        <select id="{{prefix}}EndZone" class="form-select" data-tz-select data-default-zone="{{trip.timeZone}}" required></select>
+    </div>
+</div>
+
+<div class="mb-3">
+    <span class="form-label d-block">Categories (up to 5)</span>
+    <div class="d-flex flex-wrap gap-3">
+        <div class="form-check">
+            <input type="checkbox" id="{{prefix}}CatFood" class="form-check-input {{prefix}}-cat" value="food" />
+            <label for="{{prefix}}CatFood" class="form-check-label">Food</label>
+        </div>
+        <div class="form-check">
+            <input type="checkbox" id="{{prefix}}CatTransit" class="form-check-input {{prefix}}-cat" value="transit" />
+            <label for="{{prefix}}CatTransit" class="form-check-label">Transit</label>
+        </div>
+        <div class="form-check">
+            <input type="checkbox" id="{{prefix}}CatLodging" class="form-check-input {{prefix}}-cat" value="lodging" />
+            <label for="{{prefix}}CatLodging" class="form-check-label">Lodging</label>
+        </div>
+        <div class="form-check">
+            <input type="checkbox" id="{{prefix}}CatCulture" class="form-check-input {{prefix}}-cat" value="culture" />
+            <label for="{{prefix}}CatCulture" class="form-check-label">Culture</label>
+        </div>
+        <div class="form-check">
+            <input type="checkbox" id="{{prefix}}CatOutdoors" class="form-check-input {{prefix}}-cat" value="outdoors" />
+            <label for="{{prefix}}CatOutdoors" class="form-check-label">Outdoors</label>
+        </div>
+        <div class="form-check">
+            <input type="checkbox" id="{{prefix}}CatOther" class="form-check-input {{prefix}}-cat" value="other" />
+            <label for="{{prefix}}CatOther" class="form-check-label">Other</label>
+        </div>
+    </div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-sm-6">
+        <label for="{{prefix}}LocationName" class="form-label">Location name</label>
+        <input type="text" id="{{prefix}}LocationName" class="form-control" maxlength="200" required />
+    </div>
+    <div class="col-sm-6">
+        <label for="{{prefix}}Price" class="form-label">Price (optional)</label>
+        <input type="text" id="{{prefix}}Price" class="form-control" maxlength="100" />
+    </div>
+</div>
+
+<div class="mb-3">
+    <label for="{{prefix}}LocationAddress" class="form-label">Address (optional)</label>
+    <input type="text" id="{{prefix}}LocationAddress" class="form-control" maxlength="500" />
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-sm-6">
+        <label for="{{prefix}}Lat" class="form-label">Latitude</label>
+        <input type="number" step="any" min="-90" max="90" id="{{prefix}}Lat" class="form-control" required />
+    </div>
+    <div class="col-sm-6">
+        <label for="{{prefix}}Lng" class="form-label">Longitude</label>
+        <input type="number" step="any" min="-180" max="180" id="{{prefix}}Lng" class="form-control" required />
+    </div>
+</div>
+
+<div class="mb-3">
+    <label for="{{prefix}}Notes" class="form-label">Notes (optional)</label>
+    <textarea id="{{prefix}}Notes" class="form-control" rows="2" maxlength="2000"></textarea>
+</div>
