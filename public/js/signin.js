@@ -5,6 +5,7 @@ const errorMessage = document.getElementById('error');
 const submitBtn = document.getElementById('submitBtn');
 
 function showError(msg) {
+  if (typeof msg !== 'string') msg = 'Something went wrong.';
   errorMessage.innerText = msg;
   errorMessage.hidden = false;
 }
@@ -20,7 +21,7 @@ loginForm.addEventListener('submit', async (e) => {
   try {
     submitBtn.disabled = true;
     const email = validateNonEmptyString(emailField.value, 'email');
-    const password = validateNonEmptyString(passwordField.value, 'password');
+    const password = validateNonEmptyStringRaw(passwordField.value, 'password');
 
     const res = await fetch('/api/auth/login', {
       method: 'POST',

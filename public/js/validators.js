@@ -2,6 +2,12 @@ function validateString(str, paramName = 'str') {
   if (typeof str !== 'string') throw `${paramName} must be a string`;
 }
 
+function validateNonEmptyStringRaw(str, paramName = 'str') {
+  if (typeof str !== 'string') throw `${paramName} must be a string`;
+  if (str.length === 0) throw `${paramName} must not be empty`;
+  return str;
+}
+
 function validateNonEmptyString(str, paramName = 'str') {
   if (typeof str !== 'string') throw `${paramName} must be a string`;
   str = str.trim();
@@ -24,7 +30,7 @@ function checkUsername(username) {
 }
 
 function checkPassword(password) {
-  password = validateNonEmptyString(password, 'password');
+  validateNonEmptyStringRaw(password, 'password');
   validateStringLength(password, 8, 100, 'password');
   if (!/[0-9]/.test(password)) throw 'password must contain at least one number';
   if (!/[a-zA-Z]/.test(password)) throw 'password must contain at least one letter';
