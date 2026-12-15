@@ -1,3 +1,27 @@
+import { DateTime, IANAZone } from 'luxon';
+import {
+  fail,
+  invalidField,
+  isPlainObject,
+  validateAllowedFields,
+  validateTextField,
+} from '../helpers.js'; 
+import { validateLocationInput } from './googleMaps.js';
+
+const CREATE_EVENT_FIELDS = [
+  'title',
+  'price',
+  'notes',
+  'startTime',
+  'endTime',
+  'startTimeZone',
+  'endTimeZone',
+  'categories',
+  'location',
+]; 
+
+const ALLOWED_CATEGORIES = ['food', 'transit', 'lodging', 'culture', 'outdoors', 'other'];
+
 function validateOffsetInstant(value, fieldName) {
   if (typeof value !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(value.trim())) {
     invalidField(fieldName, 'Provide an ISO timestamp with Z or UTC offset.');

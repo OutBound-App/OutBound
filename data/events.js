@@ -2,14 +2,6 @@
 
 // Reading, voting and comments are in their own files. Import them from here as before.
 import { ObjectId } from 'mongodb';
-import { DateTime, IANAZone } from 'luxon';
-import {
-  fail,
-  invalidField,
-  isPlainObject,
-  validateAllowedFields,
-  validateTextField,
-} from '../helpers.js';
 import { overlapIds } from './eventRules.js';
 import { eventDetail } from './eventView.js';
 import { validateLocationInput } from './googleMaps.js';
@@ -43,53 +35,6 @@ export {
 } from './itinerary.js';
 export { buildTripDays } from './itineraryView.js';
 export { validateLocationInput, googleMapLinks, googleDirectionsLinks } from './googleMaps.js';
-
-const ALLOWED_CATEGORIES = ['food', 'transit', 'lodging', 'culture', 'outdoors', 'other'];
-const CREATE_EVENT_FIELDS = [
-  'title',
-  'price',
-  'notes',
-  'startTime',
-  'endTime',
-  'startTimeZone',
-  'endTimeZone',
-  'categories',
-  'location',
-];
-
-function validateOffsetInstant(value, fieldName) {
-  if (typeof value !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(value.trim())) {
-    invalidField(fieldName, 'Provide an ISO timestamp with Z or UTC offset.');
-  }
-  const parsed = DateTime.fromISO(value.trim(), { setZone: true });
-  if (!parsed.isValid) invalidField(fieldName, 'Invalid timestamp.');
-  return parsed.toJSDate();
-}
-
-function validateZone(value, fieldName) {
-  if (typeof value !== 'string' || !value.trim() || !IANAZone.isValidZone(value.trim())) {
-    invalidField(fieldName, 'Provide a valid IANA time zone.');
-  }
-  return value.trim();
-}
-
-function validateCategories(value) {
-  if (value === undefined) return [];
-  if (!Array.isArray(value)) invalidField('categories', 'Categories must be an array.');
-  if (value.length > 5) invalidField('categories', 'Select at most five categories.');
-
-  const seen = new Set();
-  const cleaned = [];
-  for (const cat of value) {
-    if (typeof cat !== 'string' || !ALLOWED_CATEGORIES.includes(cat)) {
-      invalidField('categories', 'Unknown category.');
-    }
-    if (seen.has(cat)) invalidField('categories', 'Duplicate categories are not allowed.');
-    seen.add(cat);
-    cleaned.push(cat);
-  }
-  return cleaned;
-}
 
 
 
