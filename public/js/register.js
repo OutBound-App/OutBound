@@ -6,6 +6,7 @@ const errorMessage = document.getElementById('error');
 const submitBtn = document.getElementById('submitBtn');
 
 function showError(msg) {
+  if (typeof msg !== 'string') msg = 'Something went wrong.';
   errorMessage.innerText = msg;
   errorMessage.hidden = false;
 }
