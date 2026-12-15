@@ -2,8 +2,9 @@
 
 // Reading, voting and comments are in their own files. Import them from here as before.
 import { ObjectId } from 'mongodb';
+import { fail } from '../helpers.js';
 import { overlapIds } from './eventRules.js';
-import { eventDetail } from './eventView.js';
+import { eventDetail, findEvent } from './eventView.js';
 import { writeLog } from './logs.js';
 import { getTripWriteContext } from './trips.js';
 import { activityFields } from './eventsValidation.js';
@@ -69,9 +70,6 @@ export async function createEvent(tripId, actorId, body) {
 }
 /** Creator or host edits a proposed activity. */
 export async function updateProposal(tripId, actorId, eventId, body) {
-  // TODO: Allow the creator or host to edit proposal fields only.
-  // TODO: Clear needsReschedule and add votes only after a real start/end change to a free slot.
-  // TODO: Log event.edited and update voting in the same transaction.
   const context = await getTripWriteContext(tripId, actorId);
   const existing = await findEvent(context, eventId);
   if (existing.status !== 'proposed') {
@@ -91,15 +89,17 @@ export async function updateProposal(tripId, actorId, eventId, body) {
   const confirmed = await eventsCol
     .find({ tripId: context.trip._id, status: 'confirmed' })
     .toArray();
-  const needsReschedule =
+  const timeChanged =
+    fields.startTime.getTime() !== existing.startTime.getTime() ||
+    fields.endTime.getTime() !== existing.endTime.getTime();
+  const hasOverlap =
     overlapIds(
       { _id: existing._id, startTime: fields.startTime, endTime: fields.endTime },
       confirmed,
     ).length > 0;
-
-  const timeChanged =
-    fields.startTime.getTime() !== existing.startTime.getTime() ||
-    fields.endTime.getTime() !== existing.endTime.getTime();
+  const needsReschedule = timeChanged
+    ? hasOverlap
+    : Boolean(existing.needsReschedule) || hasOverlap;
 
   const setFields = {
     ...fields,
