@@ -99,9 +99,7 @@ export async function updateTrip(tripId, actorId, body) {
 
   if (scheduleChanged) {
     // Validate that all proposed/confirmed events are still within the new trip window.
-    const events = await getEventsCollection
-      .find({ tripId: existingTrip._id })
-      .toArray();
+    const events = await getEventsCollection.find({ tripId: existingTrip._id }).toArray();
     validateTripBounds(updatedBody, events);
   }
 
@@ -224,10 +222,7 @@ export async function inviteMember(tripId, actorId, body) {
   }
 
   // Check if registered user
-  const user = await getUsersCollection.findOne(
-    { _id: userId },
-    { projection: { username: 1 } },
-  );
+  const user = await getUsersCollection.findOne({ _id: userId }, { projection: { username: 1 } });
   if (!user) {
     fail(404, 'NOT_FOUND', 'The user to be invited does not exist.');
   }
@@ -325,10 +320,7 @@ export async function respondToInvitation(tripId, actorId, body) {
   requireActive(trip);
 
   const userId = parseObjectId(actorId, 'actorId');
-  const user = await getUsersCollection.findOne(
-    { _id: userId },
-    { projection: { username: 1 } },
-  );
+  const user = await getUsersCollection.findOne({ _id: userId }, { projection: { username: 1 } });
 
   const now = new Date();
   const updatedTrip = await getTripsCollection.findOneAndUpdate(
