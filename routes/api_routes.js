@@ -37,7 +37,7 @@ router.route('/auth/session').get((req, res) => {
   });
 });
 
-router.route('/auth/register').post(redirectIfAuthenticated, async (req, res, next) => {
+router.route('/auth/register').post(async (req, res, next) => {
   // TODO: Check CSRF; call users.createUser with validated fields; return 201 {data:{user}} without signing in.
   try {
     req.body.username = checkUsername(req.body.username);
@@ -61,7 +61,7 @@ router.route('/auth/register').post(redirectIfAuthenticated, async (req, res, ne
   return res.json(createdUser);
 });
 
-router.route('/auth/login').post(redirectIfAuthenticated, async (req, res, next) => {
+router.route('/auth/login').post(async (req, res, next) => {
   // TODO: Check CSRF; call users.authenticateUser with validated email/password.
   // TODO: Regenerate the session and CSRF token; save the public user. Return 200 {data:{user}} and fresh X-CSRF-Token.
   try {
@@ -76,16 +76,12 @@ router.route('/auth/login').post(redirectIfAuthenticated, async (req, res, next)
     user = await authenticateUser(req.body.email, req.body.password);
   } catch (error) {
     if (error === 'INVALID_CREDENTIALS')
-      return res.status(400).json({ error: 'invalid username or password' });
+      return res.status(401).json({ error: 'invalid username or password' });
     return res.status(500).json({ error });
   }
 
   req.session.user = user;
   return res.json(user);
-});
-
-router.route('/auth/logout').post(async (req, res, next) => {
-  // TODO: Require sign-in/CSRF; destroy session, clear cookie and return empty 204.
 });
 
 // Trips and members
