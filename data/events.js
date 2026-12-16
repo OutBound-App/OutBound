@@ -54,7 +54,7 @@ export async function createEvent(tripId, actorId, body) {
   await eventsCol.insertOne({
     _id: eventId,
     tripId: context.trip._id,
-    creatorId: context.actorId,
+    creatorId: new ObjectId(context.actorId),
     status: 'proposed',
     needsReschedule,
     ...fields,
