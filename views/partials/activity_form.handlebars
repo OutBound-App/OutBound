@@ -15,10 +15,13 @@
 <input type="hidden" id="{{prefix}}EventId" />
 <input type="hidden" id="{{prefix}}PlaceId" />
 
+<div class="form-text mb-2">Trip dates: {{trip.displayStartDate}} to {{trip.displayEndDate}} ({{trip.timeZone}})</div>
+
 <div class="row g-2 mb-2">
     <div class="col-sm-6">
         <label for="{{prefix}}StartLocal" class="form-label">Start time</label>
-        <input type="datetime-local" id="{{prefix}}StartLocal" class="form-control" required />
+        <input type="datetime-local" id="{{prefix}}StartLocal" class="form-control"
+            data-default-value="{{trip.displayStartDate}}T09:00" required />
     </div>
     <div class="col-sm-6">
         <label for="{{prefix}}StartZone" class="form-label">Time zone</label>
@@ -34,7 +37,8 @@
 <div class="row g-2 mb-3">
     <div class="col-sm-6">
         <label for="{{prefix}}EndLocal" class="form-label">End time</label>
-        <input type="datetime-local" id="{{prefix}}EndLocal" class="form-control" required />
+        <input type="datetime-local" id="{{prefix}}EndLocal" class="form-control"
+            data-default-value="{{trip.displayStartDate}}T10:00" required />
     </div>
     <div class="col-sm-6" id="{{prefix}}EndZoneWrap" hidden>
         <label for="{{prefix}}EndZone" class="form-label">End time zone</label>

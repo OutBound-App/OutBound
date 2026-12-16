@@ -24,6 +24,10 @@ function toLocalInput(isoValue, zone) {
 function resetProposalModal() {
   if (!proposalForm) return;
   proposalForm.reset();
+  const startLocalEl = document.getElementById('proposalStartLocal');
+  const endLocalEl = document.getElementById('proposalEndLocal');
+  if (startLocalEl?.dataset.defaultValue) startLocalEl.value = startLocalEl.dataset.defaultValue;
+  if (endLocalEl?.dataset.defaultValue) endLocalEl.value = endLocalEl.dataset.defaultValue;
   const diffBox = document.getElementById('proposalDiffEndZone');
   if (diffBox) {
     diffBox.checked = false;
