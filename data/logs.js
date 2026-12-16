@@ -4,7 +4,6 @@ import { ObjectId } from 'mongodb';
 import { logs } from '../config/mongoCollections.js';
 import { validateNonEmptyString } from '../helpers.js';
 
-/** Write one audit entry. */
 export async function writeLog(context, action, targetType, targetId, message) {
   if (typeof context !== 'object' || Array.isArray(context)) throw 'context must be an object';
   if (!Object.hasOwn(context, 'trip')) throw 'context must contain trip';
@@ -26,6 +25,3 @@ export async function writeLog(context, action, targetType, targetId, message) {
     message,
   });
 }
-
-// TODO: Log trip, invitation, membership, event, vote, host override, reschedule and comment changes.
-// Skip routine reads.
